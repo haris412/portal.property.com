@@ -55,7 +55,7 @@
           [attr.aria-pressed]="filter() === 'all'"
           (click)="setFilter('all')"
         >
-          All <span>{{ items().length }}</span>
+          All <span>{{ total() }}</span>
         </button>
         <button
           type="button"
@@ -123,6 +123,33 @@
           }
         </ul>
       </div>
+    }
+
+    @if (loadError() && items().length > 0) {
+      <div class="notifications-page__page-error" role="alert">
+        <span>Could not load this page of notifications.</span>
+        <button type="button" (click)="refresh()">Try again</button>
+      </div>
+    }
+
+    @if (totalPages() > 1) {
+      <nav class="notifications-page__pagination" aria-label="Notification pages">
+        <button type="button" [disabled]="loading() || page() <= 1" (click)="goPrevious()">
+          <mat-icon fontIcon="chevron_left" aria-hidden="true" />
+          Previous
+        </button>
+        <span aria-live="polite">
+          Page {{ page() }} of {{ totalPages() }} · {{ total() }} notifications
+        </span>
+        <button
+          type="button"
+          [disabled]="loading() || page() >= totalPages()"
+          (click)="goNext()"
+        >
+          Next
+          <mat-icon fontIcon="chevron_right" aria-hidden="true" />
+        </button>
+      </nav>
     }
   </section>
 </app-page-shell>

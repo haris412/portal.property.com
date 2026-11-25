@@ -25,6 +25,9 @@ export class NotificationsPageComponent {
   readonly items = this.notificationService.items;
   readonly unreadCount = this.notificationService.unreadCount;
   readonly filter = signal<NotificationFilter>('all');
+  readonly page = signal(1);
+  readonly total = signal(0);
+  readonly totalPages = signal(0);
   readonly loading = signal(true);
   readonly markingAllRead = signal(false);
   readonly markingNotificationIds = signal<ReadonlySet<string>>(new Set());
@@ -35,7 +38,7 @@ export class NotificationsPageComponent {
   });
 
   constructor() {
-    this.loadNotifications(true);
+    this.loadNotifications(1, true);
   }
 
   setFilter(filter: NotificationFilter): void {
@@ -43,7 +46,15 @@ export class NotificationsPageComponent {
   }
 
   refresh(): void {
-    this.loadNotifications(true);
+    this.loadNotifications(this.page(), true);
+  }
+
+  goPrevious(): void {
+    if (this.page() > 1) this.loadNotifications(this.page() - 1);
+  }
+
+  goNext(): void {
+    if (this.page() < this.totalPages()) this.loadNotifications(this.page() + 1);
   }
 
   markAllRead(): void {
@@ -78,17 +89,22 @@ export class NotificationsPageComponent {
       });
   }
 
-  private loadNotifications(force = false): void {
+  private loadNotifications(page: number, force = false): void {
     this.loading.set(true);
     this.loadError.set(false);
     this.notificationService.refreshUnreadCount().subscribe({ error: () => {} });
 
-    this.notificationService.load(force)
+    this.notificationService.load(page, force)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.loading.set(false)),
       )
       .subscribe({
+        next: (result) => {
+          this.page.set(result.page);
+          this.total.set(result.total);
+          this.totalPages.set(result.pages);
+        },
         error: () => this.loadError.set(true),
       });
   }
