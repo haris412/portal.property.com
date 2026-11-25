@@ -5,14 +5,6 @@
                   variant="dashboard">
   <div class="row g-4 shared-listing-form" [formGroup]="form">
 
-    <div class="col-12">
-      <mat-slide-toggle formControlName="isShared">
-        {{ 'addListing.shared.toggle.label' | translate }}
-      </mat-slide-toggle>
-      <div class="field-hint mt-1">{{ 'addListing.shared.toggle.hint' | translate }}</div>
-    </div>
-
-    @if (form.controls.isShared.value) {
     <ng-container formGroupName="details">
 
       <!-- Rooms available -->
@@ -35,7 +27,26 @@
               {{ 'addListing.shared.roomsAvailable.min' | translate }}
             }
           </mat-error>
-          <mat-hint>{{ 'addListing.shared.roomsAvailable.hint' | translate }}</mat-hint>
+        </mat-form-field>
+      </div>
+
+      <!-- Occupancy -->
+      <div class="col-12 col-md-6">
+        <label class="field-label">{{ 'addListing.shared.occupancy.label' | translate }} *</label>
+        <mat-form-field appearance="outline" class="w-100">
+          <mat-select formControlName="occupancy" [placeholder]="'addListing.shared.select' | translate">
+            @for (opt of occupancyOptions; track opt) {
+              <mat-option [value]="opt">{{ occupancyLabels[opt] }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ 'addListing.shared.occupancy.hint' | translate }}</mat-hint>
+          <mat-error>
+            @if (form.controls.details.controls.occupancy.hasError('server')) {
+              {{ form.controls.details.controls.occupancy.getError('server') }}
+            } @else {
+              {{ 'addListing.shared.occupancy.required' | translate }}
+            }
+          </mat-error>
         </mat-form-field>
       </div>
 
@@ -157,7 +168,6 @@
       </div>
 
     </ng-container>
-    }
 
   </div>
 </app-section-card>

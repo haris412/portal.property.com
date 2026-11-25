@@ -11,7 +11,7 @@ function snapshot(shared: Partial<ListingFormSnapshot['shared']> = {}): ListingF
     shared: {
       isShared: false,
       details: {
-        roomsAvailable: 1, bathroom: 'Attached', kitchen: 'Shared', livingRoom: '', laundry: '', entrance: '',
+        roomsAvailable: 1, occupancy: 'Private', bathroom: 'Attached', kitchen: 'Shared', livingRoom: '', laundry: '', entrance: '',
         currentOccupants: null, tenantPreference: 'Any', utilitiesIncluded: false,
       },
       ...shared,
@@ -32,7 +32,7 @@ describe('buildListingPayload — shared listing', () => {
     const payload = buildListingPayload(snapshot({ isShared: true }), media, false);
     expect(payload.isShared).toBe(true);
     expect(payload.sharedDetails).toEqual({
-      roomsAvailable: 1, bathroom: 'Attached', kitchen: 'Shared', tenantPreference: 'Any', utilitiesIncluded: false,
+      roomsAvailable: 1, occupancy: 'Private', bathroom: 'Attached', kitchen: 'Shared', tenantPreference: 'Any', utilitiesIncluded: false,
     });
   });
 
@@ -43,7 +43,7 @@ describe('buildListingPayload — shared listing', () => {
       details: { ...base, livingRoom: 'Shared', entrance: 'Separate', currentOccupants: 0, tenantPreference: 'Students', utilitiesIncluded: true },
     }), media, false);
     expect(payload.sharedDetails).toEqual({
-      roomsAvailable: 1, bathroom: 'Attached', kitchen: 'Shared', livingRoom: 'Shared', entrance: 'Separate',
+      roomsAvailable: 1, occupancy: 'Private', bathroom: 'Attached', kitchen: 'Shared', livingRoom: 'Shared', entrance: 'Separate',
       currentOccupants: 0, tenantPreference: 'Students', utilitiesIncluded: true,
     });
   });

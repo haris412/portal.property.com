@@ -94,7 +94,7 @@
     </div>
 
     <!-- Counters: Bedrooms / Bathrooms / Parking / Floors -->
-    @for (counter of counters; track counter.id) {
+    @for (counter of visibleCounters(); track counter.id) {
       <div class="col-12 col-md-6">
         <app-counter-field
           [label]="counter.label"
@@ -105,10 +105,6 @@
         @if (form.get(counter.id)?.hasError('server')) {
           <div class="field-validation-msg" role="alert">
             {{ form.get(counter.id)?.getError('server') }}
-          </div>
-        } @else if (form.get(counter.id)?.hasError('bedroomsNotMoreThanShared')) {
-          <div class="field-validation-msg" role="alert">
-            {{ 'addListing.pricing.bedrooms.moreThanShared' | translate: { rooms: sharedRoomsAvailable() } }}
           </div>
         }
       </div>

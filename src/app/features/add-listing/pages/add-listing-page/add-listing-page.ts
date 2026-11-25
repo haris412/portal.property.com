@@ -46,7 +46,7 @@ import type { LocationHierarchyItem } from '../../../../core/models/google-place
 import type { PropertyDetailDocument } from '../../../../core/models/property-detail.model';
 import {
   formatSharedDetailLines,
-  isShareableSubtypeSlug,
+  SHARED_PROPERTY_TYPE_SLUG,
   type SharedDetails,
 } from '../../../../core/models/shared-listing.model';
 import { NotificationService } from '../../../../core/services/notification.service';
@@ -281,26 +281,24 @@ export class AddListingPageComponent implements AfterViewInit {
     };
   });
 
-  /** null while the catalog is loading: slugs are unknown, so nothing should be auto-cleared yet. */
+  readonly isSharedPropertyType = computed(() =>
+    this.addListingService.getCategorySlugById(this.formSnapshot().basic.propertyTypeId) === SHARED_PROPERTY_TYPE_SLUG
+  );
+
+  /** Shared section shows only for the Shared property type. null while the catalog is loading (slugs unknown). */
   readonly sharedEligible = computed<boolean | null>(() => {
     const { basic } = this.formSnapshot();
     if (this.basicStep?.catalogStatus() !== 'ready') return null;
-    if (basic.purpose !== 'rent') return false;
-    return isShareableSubtypeSlug(this.addListingService.getSubtypeSlugById(basic.propertyTypeId, basic.subtypeId));
+    return this.isSharedPropertyType() && basic.purpose === 'rent' && Boolean(basic.subtypeId);
   });
 
   // unknown eligibility keeps the loaded value so an edit can't silently wipe sharedDetails
   readonly sharedIsOn    = computed(() => this.sharedEligible() !== false && this.formSnapshot().shared.isShared === true);
-  readonly sharedRoomsAvailable = computed<number | null>(() => {
-    if (!this.sharedIsOn()) return null;
-    const n = this.formSnapshot().shared.details?.roomsAvailable;
-    return n == null || n === '' || !Number.isFinite(Number(n)) ? null : Number(n);
-  });
 
   readonly reviewSummarySections = computed<readonly ReviewSummarySection[]>(() => {
     const { basic, pricing, location, amenities, media, contact, description } = this.formSnapshot();
 
-    const propertyTypeName = this.addListingService.getSubtypeNameById(basic.propertyTypeId, basic.subtypeId)
+    const propertyTypeName = this.addListingService.getSubtypeNameById(basic.subtypeId)
                           || this.addListingService.getCategoryNameById(basic.propertyTypeId);
     const categoryName     = this.addListingService.getCategoryNameById(basic.propertyTypeId);
     const areaLabel        = [this.formatReviewValue(pricing.areaSize, ''), this.formatReviewValue(pricing.areaUnit, '')].filter(Boolean).join(' ') || 'Not provided';
@@ -385,7 +383,7 @@ export class AddListingPageComponent implements AfterViewInit {
     const purpose           = basic.purpose === 'sale' ? ('For Sale' as const) : ('For Rent' as const);
     const coarseType        = this.addListingService.getCoarseTypeById(basic.propertyTypeId);
     const categoryName      = this.addListingService.getCategoryNameById(basic.propertyTypeId);
-    const subtypeName       = this.addListingService.getSubtypeNameById(basic.propertyTypeId, basic.subtypeId);
+    const subtypeName       = this.addListingService.getSubtypeNameById(basic.subtypeId);
     const subtype           = (subtypeName || categoryName).trim();
     const locationHierarchy = (location.locationHierarchy ?? []) as LocationHierarchyItem[];
     const cityName          = locationHierarchy.find(i => i.level === 2)?.name ?? '';
@@ -595,10 +593,17 @@ export class AddListingPageComponent implements AfterViewInit {
   }
 
   private buildPayload(uploadedMedia: UploadedMediaPayload): CreateListingPayload {
+    const pricing = this.pricingForm.getRawValue();
+    // Shared property type hides bedrooms and bathrooms, so don't send their hidden default values
+    if (this.isSharedPropertyType()) {
+      pricing.numBedrooms  = null;
+      pricing.numBathrooms = null;
+    }
+
     const forms: ListingFormSnapshot = {
       basic:       this.basicInfoForm.getRawValue(),
       description: this.descriptionForm.getRawValue(),
-      pricing:     this.pricingForm.getRawValue(),
+      pricing,
       amenities:   this.amenitiesForm.getRawValue(),
       contact:     this.contactForm.getRawValue(),
       location:    this.locationForm.getRawValue(),

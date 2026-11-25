@@ -7,7 +7,7 @@
     <div class="col-12">
       <label class="field-label">{{ 'addListing.basicInfo.purpose.label' | translate }}</label>
        <app-segmented-option-group
-        [items]="purposeOptions"
+        [items]="purposeOptions()"
         [selectedValue]="form.controls.purpose.value"
         (changed)="onPurposeChange($event)"
       /> 
@@ -27,7 +27,7 @@
       } @else {
         <div class="row g-4">
 
-          <!-- Category (Homes / Plots / Commercial) — sends _id in payload -->
+          <!-- Property type (Homes / Shared / Plots / Commercial) — sends _id as propertyTypeId -->
           <div class="col-12 col-lg-6">
             <label class="field-label">{{ 'addListing.basicInfo.propertyType.label' | translate }}</label>
             <mat-form-field appearance="outline" class="w-100">
@@ -37,8 +37,8 @@
                 [disabled]="catalogStatus() === 'loading'"
                 (openedChange)="onPropertyTypePanelToggle($event)"
               >
-                @for (cat of categories(); track cat._id) {
-                  <mat-option [value]="cat._id">{{ cat.name }}</mat-option>
+                @for (type of propertyTypes(); track type._id) {
+                  <mat-option [value]="type._id">{{ type.name }}</mat-option>
                 }
               </mat-select>
               <mat-error>
@@ -51,7 +51,7 @@
             </mat-form-field>
           </div>
 
-          <!-- Subtype (House / Apartment / etc.) — sends _id in payload -->
+          <!-- Category (House / Flat / Apartment / etc.) — sends _id as subtypeId -->
           <div class="col-12 col-lg-6">
             <label class="field-label d-block">{{ 'addListing.basicInfo.category.label' | translate }}</label>
             <mat-form-field appearance="outline" class="w-100">

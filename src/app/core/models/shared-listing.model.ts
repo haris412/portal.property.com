@@ -3,6 +3,7 @@
  * Mirrors the backend contract for `isShared` / `sharedDetails` on a property.
  */
 
+export const SHARED_OCCUPANCY_OPTIONS         = ['Private', 'Shared'] as const;
 export const SHARED_BATHROOM_OPTIONS          = ['Shared', 'Separate', 'Attached'] as const;
 export const SHARED_KITCHEN_OPTIONS           = ['Shared', 'Separate', 'Not Available'] as const;
 export const SHARED_LIVING_ROOM_OPTIONS       = ['Shared', 'Not Available'] as const;
@@ -10,7 +11,14 @@ export const SHARED_LAUNDRY_OPTIONS           = ['Shared', 'Separate', 'Not Avai
 export const SHARED_ENTRANCE_OPTIONS          = ['Shared', 'Separate'] as const;
 export const SHARED_TENANT_PREFERENCE_OPTIONS = ['Any', 'Male', 'Female', 'Family', 'Students', 'Working Professionals'] as const;
 
+export type SharedOccupancy        = (typeof SHARED_OCCUPANCY_OPTIONS)[number];
 export type SharedBathroom         = (typeof SHARED_BATHROOM_OPTIONS)[number];
+
+/** Occupancy is sent as "Private" / "Shared" but shown as "Private room" / "Shared room". */
+export const SHARED_OCCUPANCY_LABELS: Record<SharedOccupancy, string> = {
+  Private: 'Private room',
+  Shared:  'Shared room',
+};
 export type SharedKitchen          = (typeof SHARED_KITCHEN_OPTIONS)[number];
 export type SharedLivingRoom       = (typeof SHARED_LIVING_ROOM_OPTIONS)[number];
 export type SharedLaundry          = (typeof SHARED_LAUNDRY_OPTIONS)[number];
@@ -19,6 +27,7 @@ export type SharedTenantPreference = (typeof SHARED_TENANT_PREFERENCE_OPTIONS)[n
 
 export interface SharedDetails {
   roomsAvailable:     number;
+  occupancy:          SharedOccupancy;
   bathroom:           SharedBathroom;
   kitchen:            SharedKitchen;
   livingRoom?:        SharedLivingRoom;
@@ -29,26 +38,23 @@ export interface SharedDetails {
   utilitiesIncluded?: boolean;
 }
 
-/** Subtype slugs (from GET /api/property-catalog) that may be listed as shared. Never match by name or id. */
-export const SHAREABLE_SUBTYPE_SLUGS: readonly string[] = ['house', 'flat'];
+/** Slug of the "Shared" property type (GET /api/property-catalog). Listings of this type are always shared. */
+export const SHARED_PROPERTY_TYPE_SLUG = 'shared';
 
 /** Backend `purpose` value that allows shared listings. */
 export const SHAREABLE_PURPOSE = 'For Rent';
-
-export function isShareableSubtypeSlug(slug: string | null | undefined): boolean {
-  return SHAREABLE_SUBTYPE_SLUGS.includes((slug ?? '').trim().toLowerCase());
-}
 
 /** Older properties may omit the fields entirely; treat missing as not shared. */
 export function isSharedProperty(doc: { isShared?: boolean | null; sharedDetails?: SharedDetails | null } | null | undefined): boolean {
   return doc?.isShared === true && doc.sharedDetails != null;
 }
 
-/** "Shared · 1 room" / "Shared · 2 rooms" (or just "Shared" when the count is unknown). */
+/** e.g. "Shared · Private room · 1 room". Parts that are missing are left out. */
 export function formatSharedBadgeLabel(details: SharedDetails | null | undefined): string {
-  const rooms = details?.roomsAvailable;
-  if (rooms == null || !Number.isFinite(rooms)) return 'Shared';
-  return `Shared · ${rooms} ${rooms === 1 ? 'room' : 'rooms'}`;
+  const rooms     = details?.roomsAvailable;
+  const occupancy = details?.occupancy ? SHARED_OCCUPANCY_LABELS[details.occupancy] : null;
+  const roomCount = rooms != null && Number.isFinite(rooms) ? `${rooms} ${rooms === 1 ? 'room' : 'rooms'}` : null;
+  return ['Shared', occupancy, roomCount].filter(Boolean).join(' · ');
 }
 
 export interface SharedDetailLine { label: string; value: string; }
@@ -62,6 +68,7 @@ export function formatSharedDetailLines(details: SharedDetails | null | undefine
   };
 
   push('Rooms available',    details.roomsAvailable != null ? String(details.roomsAvailable) : null);
+  push('Occupancy',          details.occupancy ? SHARED_OCCUPANCY_LABELS[details.occupancy] : null);
   push('Bathroom',           details.bathroom === 'Attached' ? 'Attached (private)' : details.bathroom);
   push('Kitchen',            details.kitchen);
   push('Living room',        details.livingRoom);

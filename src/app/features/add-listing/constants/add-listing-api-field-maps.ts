@@ -45,6 +45,7 @@ export const ADD_LISTING_CONTACT_API_MAP: ApiPathToControlMap = {
 export const ADD_LISTING_SHARED_API_MAP: ApiPathToControlMap = {
   isShared:                          'isShared',
   'sharedDetails.roomsAvailable':    'details.roomsAvailable',
+  'sharedDetails.occupancy':         'details.occupancy',
   'sharedDetails.bathroom':          'details.bathroom',
   'sharedDetails.kitchen':           'details.kitchen',
   'sharedDetails.livingRoom':        'details.livingRoom',

@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   EventEmitter,
@@ -16,11 +17,9 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { TranslateModule } from '@ngx-translate/core';
 import { SectionCardComponent } from '../../../../shared/ui/section-card/section-card';
-import { NotificationService } from '../../../../core/services/notification.service';
 import type { PropertyDetailDocument } from '../../../../core/models/property-detail.model';
 import {
   SHARED_BATHROOM_OPTIONS,
@@ -28,19 +27,22 @@ import {
   SHARED_KITCHEN_OPTIONS,
   SHARED_LAUNDRY_OPTIONS,
   SHARED_LIVING_ROOM_OPTIONS,
+  SHARED_OCCUPANCY_LABELS,
+  SHARED_OCCUPANCY_OPTIONS,
   SHARED_TENANT_PREFERENCE_OPTIONS,
   isSharedProperty,
   type SharedDetails,
 } from '../../../../core/models/shared-listing.model';
 
 const DETAIL_DEFAULTS = {
-  roomsAvailable:    null,
-  bathroom:          '',
-  kitchen:           '',
-  livingRoom:        '',
-  laundry:           '',
-  entrance:          '',
-  currentOccupants:  null,
+  roomsAvailable:    1,
+  occupancy:         'Private',
+  bathroom:          'Separate',
+  kitchen:           'Shared',
+  livingRoom:        'Shared',
+  laundry:           'Shared',
+  entrance:          'Separate',
+  currentOccupants:  1,
   tenantPreference:  'Any',
   utilitiesIncluded: false,
 } as const;
@@ -53,7 +55,6 @@ const DETAIL_DEFAULTS = {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    MatSlideToggleModule,
     MatCheckboxModule,
     SectionCardComponent,
   ],
@@ -64,14 +65,17 @@ const DETAIL_DEFAULTS = {
 export class SharedListingSectionComponent implements OnInit {
   private readonly fb            = inject(FormBuilder);
   private readonly destroyRef    = inject(DestroyRef);
-  private readonly notifications = inject(NotificationService);
+  // OnPush + zoneless: form changes made from effects/patches don't redraw the template on their own
+  private readonly cdr           = inject(ChangeDetectorRef);
 
-  /** true = purpose is For Rent and subtype slug is house/flat; null = not known yet (catalog loading). */
+  /** true = Shared property type is selected (section shown); null = not known yet (catalog loading). */
   readonly eligible      = input<boolean | null>(null);
 
   readonly form    = this.buildForm();
   readonly isValid = toSignal(this.form.statusChanges.pipe(startWith(this.form.status), map(s => s === 'VALID')), { initialValue: this.form.valid });
 
+  readonly occupancyOptions        = SHARED_OCCUPANCY_OPTIONS;
+  readonly occupancyLabels         = SHARED_OCCUPANCY_LABELS;
   readonly bathroomOptions         = SHARED_BATHROOM_OPTIONS;
   readonly kitchenOptions          = SHARED_KITCHEN_OPTIONS;
   readonly livingRoomOptions       = SHARED_LIVING_ROOM_OPTIONS;
@@ -82,13 +86,15 @@ export class SharedListingSectionComponent implements OnInit {
   @Output() readonly formReady = new EventEmitter<FormGroup>();
 
   constructor() {
-    // purpose/subtype moved away from For Rent + House/Flat: shared is no longer allowed
+    // Shared property type selected: shared on. Another property type: shared off, fields back to defaults.
+    // null means the catalog is still loading, so the loaded values are left alone.
     effect(() => {
-      if (this.eligible() !== false) return;
+      const eligible = this.eligible();
+      if (eligible === null) return;
       untracked(() => {
-        if (!this.form.controls.isShared.value) return;
-        this.turnOffAndClear();
-        this.notifications.warning('Shared listing was turned off. It is only available for a House or Flat that is For Rent.');
+        if (eligible) this.form.controls.isShared.setValue(true);
+        else this.turnOffAndClear();
+        this.cdr.markForCheck();
       });
     });
   }
@@ -103,6 +109,7 @@ export class SharedListingSectionComponent implements OnInit {
       isShared: isSharedProperty(doc),
       details: {
         roomsAvailable:    details.roomsAvailable    ?? DETAIL_DEFAULTS.roomsAvailable,
+        occupancy:         details.occupancy         ?? DETAIL_DEFAULTS.occupancy,
         bathroom:          details.bathroom          ?? DETAIL_DEFAULTS.bathroom,
         kitchen:           details.kitchen           ?? DETAIL_DEFAULTS.kitchen,
         livingRoom:        details.livingRoom        ?? DETAIL_DEFAULTS.livingRoom,
@@ -115,6 +122,7 @@ export class SharedListingSectionComponent implements OnInit {
     }, { emitEvent: false });
     // emitEvent:false skips the isShared subscription, so sync the details enabled state manually
     this.syncDetailsEnabled(this.form.controls.isShared.value);
+    this.cdr.markForCheck();
   }
 
   // prevents user typing '-' into number inputs (same as pricing step)
@@ -142,6 +150,7 @@ export class SharedListingSectionComponent implements OnInit {
         roomsAvailable:    this.fb.control<number | null>(DETAIL_DEFAULTS.roomsAvailable, [
           Validators.required, Validators.min(1), Validators.pattern(/^\d+$/),
         ]),
+        occupancy:         this.fb.nonNullable.control<string>(DETAIL_DEFAULTS.occupancy, Validators.required),
         bathroom:          this.fb.nonNullable.control<string>(DETAIL_DEFAULTS.bathroom, Validators.required),
         kitchen:           this.fb.nonNullable.control<string>(DETAIL_DEFAULTS.kitchen,  Validators.required),
         livingRoom:        this.fb.nonNullable.control<string>(DETAIL_DEFAULTS.livingRoom),

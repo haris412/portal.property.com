@@ -54,7 +54,7 @@ describe('BasicInformationSectionComponent', () => {
 
   it('should load categories from catalog', () => {
     expect(addListingService.getPropertyCatalog).toHaveBeenCalled();
-    expect(component.categories().length).toBe(1);
+    expect(component.propertyTypes().length).toBe(1);
     expect(component.catalogLoading()).toBeFalse();
   });
 });

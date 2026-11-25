@@ -564,21 +564,19 @@
       "description": "Set the pricing, size, and property breakdown for buyers or renters.",
       "price": { "label": "Price", "hint": "(Total)", "required": "Price is required", "sharedLabel": "Rent for offered room(s)", "sharedHint": "(Rooms offered only)" },
       "areaSize": { "label": "Area Size", "required": "Area size is required" },
-      "areaUnit": { "label": "Area Unit", "required": "Area unit is required" },
-      "bedrooms": { "moreThanShared": "Must be more than the rooms available for sharing ({{rooms}})" }
+      "areaUnit": { "label": "Area Unit", "required": "Area unit is required" }
     },
     "shared": {
       "title": "Shared listing",
       "description": "Rent out part of this property and describe what tenants will share.",
-      "toggle": { "label": "Shared listing", "hint": "Renting out only part of this property (e.g. one room)" },
       "select": "Select",
       "notSpecified": "Not specified",
       "roomsAvailable": {
         "label": "Rooms available",
         "required": "Rooms available is required",
-        "min": "Enter a whole number of at least 1",
-        "hint": "Must be less than the total bedrooms (set in Pricing)"
+        "min": "Enter a whole number of at least 1"
       },
+      "occupancy": { "label": "Occupancy", "hint": "Will the tenant have the room to themselves or share it?", "required": "Please select occupancy" },
       "currentOccupants": { "label": "Current occupants", "min": "Enter a whole number of 0 or more" },
       "bathroom": { "label": "Bathroom", "required": "Bathroom is required" },
       "kitchen": { "label": "Kitchen", "required": "Kitchen is required" },

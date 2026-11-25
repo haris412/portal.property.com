@@ -25,6 +25,7 @@ import { PropertyCatalogCategory } from '../../../../core/models/property-catalo
 import { AddListingService } from '../../../../core/services/add-listing.service';
 import { TranslateModule } from '@ngx-translate/core';
 import type { PropertyDetailDocument } from '../../../../core/models/property-detail.model';
+import { SHARED_PROPERTY_TYPE_SLUG } from '../../../../core/models/shared-listing.model';
 
 type ListingPurpose = 'sale' | 'rent';
 
@@ -58,17 +59,26 @@ export class BasicInformationSectionComponent implements OnInit {
   );
 
   readonly catalogStatus       = signal<'loading' | 'ready' | 'error'>('loading');
-  readonly categories          = signal<readonly PropertyCatalogCategory[]>([]);
-  private readonly selectedCategoryId = signal('');
+  readonly propertyTypes       = signal<readonly PropertyCatalogCategory[]>([]);
+  private readonly selectedPropertyTypeId = signal('');
 
-  readonly availableSubtypes = computed(() =>
-    this.categories().find(c => c._id === this.selectedCategoryId())?.subtypes ?? []
+  private readonly selectedPropertyType = computed(() =>
+    this.propertyTypes().find(t => t._id === this.selectedPropertyTypeId())
   );
 
-  readonly purposeOptions: readonly OptionItem<ListingPurpose>[] = [
+  /** Shared is always a rental. */
+  private readonly isSharedSelected = computed(() => this.selectedPropertyType()?.slug === SHARED_PROPERTY_TYPE_SLUG);
+
+  readonly availableSubtypes = computed(() => this.selectedPropertyType()?.subtypes ?? []);
+
+  private readonly allPurposeOptions: readonly OptionItem<ListingPurpose>[] = [
     { value: 'sale', label: 'For Sale' },
     { value: 'rent', label: 'For Rent' },
   ];
+
+  readonly purposeOptions = computed(() =>
+    this.isSharedSelected() ? this.allPurposeOptions.filter(o => o.value === 'rent') : this.allPurposeOptions
+  );
 
   readonly titleActions: readonly ActionChipData[] = [
     { id: 'generate-title', label: 'AI can help generate title' },
@@ -83,10 +93,10 @@ export class BasicInformationSectionComponent implements OnInit {
   }
 
   // emitEvent:false on the patch skips propertyTypeId.valueChanges so we sync manually.
-  refreshCategory(): void {
+  refreshPropertyType(): void {
     const id = this.form.controls.propertyTypeId.value;
-    this.selectedCategoryId.set(id);
-    this.toggleSubtypeValidator(id);
+    this.selectedPropertyTypeId.set(id);
+    this.toggleSubtypeValidator();
   }
 
   patchFromProperty(doc: PropertyDetailDocument): void {
@@ -97,7 +107,7 @@ export class BasicInformationSectionComponent implements OnInit {
 
     // emitEvent:false prevents propertyTypeId.valueChanges from clearing subtypeId mid-patch.
     this.form.patchValue({ purpose, listingTitle, propertyTypeId, subtypeId }, { emitEvent: false });
-    this.refreshCategory();
+    this.refreshPropertyType();
   }
 
   onPurposeChange(value: string): void {
@@ -135,8 +145,9 @@ export class BasicInformationSectionComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(id => {
         form.controls.subtypeId.setValue('', { emitEvent: false });
-        this.selectedCategoryId.set(id);
-        this.toggleSubtypeValidator(id);
+        this.selectedPropertyTypeId.set(id);
+        this.toggleSubtypeValidator();
+        if (this.isSharedSelected()) form.controls.purpose.setValue('rent');
       });
 
     return form;
@@ -147,16 +158,17 @@ export class BasicInformationSectionComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ catalog }) => {
-          this.categories.set(catalog.categories ?? []);
+          this.propertyTypes.set(catalog.categories ?? []);
           this.catalogStatus.set('ready');
-          this.refreshCategory();
+          this.refreshPropertyType();
         },
         error: () => this.catalogStatus.set('error'),
       });
   }
 
-  private toggleSubtypeValidator(categoryId: string): void {
-    const hasSubtypes = this.categories().some(c => c._id === categoryId && c.subtypes.length > 0);
+  // callers set selectedPropertyTypeId first, so availableSubtypes is already up to date
+  private toggleSubtypeValidator(): void {
+    const hasSubtypes = this.availableSubtypes().length > 0;
     const ctrl = this.form.controls.subtypeId;
     hasSubtypes ? ctrl.setValidators(Validators.required) : ctrl.clearValidators();
     ctrl.updateValueAndValidity({ emitEvent: false });

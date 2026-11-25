@@ -49,6 +49,7 @@ export interface ListingFormSnapshot {
     isShared: boolean;
     details: {
       roomsAvailable:    number | null;
+      occupancy:         string;
       bathroom:          string;
       kitchen:           string;
       livingRoom:        string;
@@ -109,6 +110,7 @@ function buildSharedDetails(details: ListingFormSnapshot['shared']['details']): 
   const occupants = details.currentOccupants as number | string | null;
   const out: SharedDetails = {
     roomsAvailable:    Number(details.roomsAvailable),
+    occupancy:         details.occupancy as SharedDetails['occupancy'],
     bathroom:          details.bathroom as SharedDetails['bathroom'],
     kitchen:           details.kitchen  as SharedDetails['kitchen'],
     tenantPreference:  (details.tenantPreference || 'Any') as SharedDetails['tenantPreference'],

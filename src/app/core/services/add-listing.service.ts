@@ -4,7 +4,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 import type { ApiResponse } from '../models/api-response.model';
 import type { CreateListingPayload } from '../models/add-listing.model';
-import type { PropertyCatalogData } from '../models/property-catalog.model';
+import type { PropertyCatalogData, PropertyCatalogSubtype } from '../models/property-catalog.model';
 import type { ListingConfigData, ListingConfigApiResponse } from '../models/listing-config.model';
 import type {
   PropertiesListApiResponse,
@@ -84,16 +84,23 @@ export class AddListingService {
       .find(c => c._id === categoryId)?.name ?? '';
   }
 
-  getSubtypeNameById(categoryId: string, subtypeId: string): string {
+  getCategorySlugById(categoryId: string): string {
     return this.listingConfigCache?.catalog.categories
-      .find(c => c._id === categoryId)
-      ?.subtypes.find(s => s._id === subtypeId)?.name ?? '';
+      .find(c => c._id === categoryId)?.slug ?? '';
   }
 
-  getSubtypeSlugById(categoryId: string, subtypeId: string): string {
-    return this.listingConfigCache?.catalog.categories
-      .find(c => c._id === categoryId)
-      ?.subtypes.find(s => s._id === subtypeId)?.slug ?? '';
+  getSubtypeNameById(subtypeId: string): string {
+    return this.findSubtype(subtypeId)?.name ?? '';
+  }
+
+  getSubtypeSlugById(subtypeId: string): string {
+    return this.findSubtype(subtypeId)?.slug ?? '';
+  }
+
+  // subtype ids are unique, so one search across every category is enough
+  private findSubtype(subtypeId: string): PropertyCatalogSubtype | undefined {
+    const categories = this.listingConfigCache?.catalog.categories ?? [];
+    return categories.flatMap(c => c.subtypes).find(s => s._id === subtypeId);
   }
 
   createListing(payload: CreateListingPayload): Observable<ApiResponse<AddListingResponse>> {

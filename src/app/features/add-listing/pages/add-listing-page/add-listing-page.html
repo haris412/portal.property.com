@@ -48,7 +48,7 @@
              [hidden]="activeStepKey() !== 'pricing'">
           <app-pricing-details-section (formReady)="onFormReady('pricing', $event)"
                                        [isShared]="sharedIsOn()"
-                                       [sharedRoomsAvailable]="sharedRoomsAvailable()" />
+                                       [isSharedPropertyType]="isSharedPropertyType()" />
         </div>
 
         <div class="add-listing-page__step-grid add-listing-page__step-grid--single"
