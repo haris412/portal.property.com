@@ -1,6 +1,8 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, finalize, map, of, shareReplay, tap } from 'rxjs';
+
+const NOTIFICATIONS_PAGE_SIZE = 10;
 
 export interface AppNotification {
   id: string;
@@ -10,8 +12,40 @@ export interface AppNotification {
   isRead: boolean;
 }
 
+export interface NotificationPage {
+  notifications: AppNotification[];
+  page: number;
+  limit: number;
+  total: number;
+  pages: number;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function getPagination(value: unknown): Record<string, unknown> | null {
+  if (!isRecord(value)) return null;
+  if (isRecord(value['pagination'])) return value['pagination'];
+
+  for (const nested of Object.values(value)) {
+    if (isRecord(nested)) {
+      const pagination = getPagination(nested);
+      if (pagination) return pagination;
+    }
+  }
+
+  return null;
+}
+
+function readNonNegativeInteger(value: unknown): number | null {
+  const parsed =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim()
+        ? Number(value)
+        : Number.NaN;
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
 }
 
 function getNotificationItems(response: unknown): unknown[] {
@@ -42,9 +76,8 @@ function normalizeNotification(value: unknown, index: number): AppNotification |
   if (!isRecord(value)) return null;
 
   const rawDate = value['createdAt'] ?? value['timestamp'] ?? value['date'];
-  const parsedDate = typeof rawDate === 'string' || typeof rawDate === 'number'
-    ? new Date(rawDate)
-    : null;
+  const parsedDate =
+    typeof rawDate === 'string' || typeof rawDate === 'number' ? new Date(rawDate) : null;
   const isValidDate = parsedDate !== null && !Number.isNaN(parsedDate.getTime());
   const readValue = value['isRead'] ?? value['read'];
 
@@ -82,22 +115,53 @@ export class AppNotificationsService {
   private readonly itemsState = signal<AppNotification[]>([]);
   private readonly unreadCountState = signal(0);
   private readonly hasLoaded = signal(false);
-  private request$: Observable<AppNotification[]> | null = null;
+  private request$: Observable<NotificationPage> | null = null;
   private unreadCountRequest$: Observable<number> | null = null;
 
   readonly items = this.itemsState.asReadonly();
   readonly unreadCount = this.unreadCountState.asReadonly();
 
-  load(force = false): Observable<AppNotification[]> {
-    if (this.request$) return this.request$;
-    if (this.hasLoaded() && !force) return of(this.itemsState());
+  private cachedPage: NotificationPage | null = null;
 
-    this.request$ = this.http.get<unknown>('/notifications').pipe(
-      map((response) => getNotificationItems(response)
-        .map((item, index) => normalizeNotification(item, index))
-        .filter((item): item is AppNotification => item !== null)),
-      tap((items) => {
-        this.itemsState.set(items);
+  load(force?: boolean): Observable<NotificationPage>;
+  load(page?: number, force?: boolean): Observable<NotificationPage>;
+  load(pageOrForce: number | boolean = 1, force = false): Observable<NotificationPage> {
+    const page = typeof pageOrForce === 'boolean' ? (this.cachedPage?.page ?? 1) : pageOrForce;
+    const shouldForce = typeof pageOrForce === 'boolean' ? pageOrForce : force;
+
+    if (this.request$) return this.request$;
+    if (this.hasLoaded() && !shouldForce && this.cachedPage?.page === page) {
+      return of(this.cachedPage);
+    }
+
+    const params = new HttpParams()
+      .set('page', String(page))
+      .set('limit', String(NOTIFICATIONS_PAGE_SIZE));
+
+    this.request$ = this.http.get<unknown>('/notifications', { params }).pipe(
+      map((response): NotificationPage => {
+        const notifications = getNotificationItems(response)
+          .map((item, index) => normalizeNotification(item, index))
+          .filter((item): item is AppNotification => item !== null);
+        const pagination = getPagination(response);
+        const limit = readNonNegativeInteger(pagination?.['limit']) || NOTIFICATIONS_PAGE_SIZE;
+        const total = readNonNegativeInteger(pagination?.['total']) ?? notifications.length;
+        const pages =
+          readNonNegativeInteger(pagination?.['pages']) ??
+          readNonNegativeInteger(pagination?.['totalPages']) ??
+          Math.ceil(total / limit);
+
+        return {
+          notifications,
+          page: readNonNegativeInteger(pagination?.['page']) || page,
+          limit,
+          total,
+          pages,
+        };
+      }),
+      tap((result) => {
+        this.itemsState.set(result.notifications);
+        this.cachedPage = result;
         this.hasLoaded.set(true);
       }),
       finalize(() => {
@@ -128,12 +192,17 @@ export class AppNotificationsService {
     return this.http.patch<void>(`/notifications/${encodeURIComponent(id)}/read`, {}).pipe(
       tap(() => {
         let changed = false;
-        this.itemsState.update((items) => items.map((item) => {
-          if (item.id !== id || item.isRead) return item;
-          changed = true;
-          return { ...item, isRead: true };
-        }));
+        this.itemsState.update((items) =>
+          items.map((item) => {
+            if (item.id !== id || item.isRead) return item;
+            changed = true;
+            return { ...item, isRead: true };
+          }),
+        );
         if (changed) {
+          if (this.cachedPage) {
+            this.cachedPage = { ...this.cachedPage, notifications: this.itemsState() };
+          }
           this.unreadCountState.update((count) => Math.max(0, count - 1));
         }
       }),
@@ -144,6 +213,9 @@ export class AppNotificationsService {
     return this.http.patch<void>('/notifications/read-all', {}).pipe(
       tap(() => {
         this.itemsState.update((items) => items.map((item) => ({ ...item, isRead: true })));
+        if (this.cachedPage) {
+          this.cachedPage = { ...this.cachedPage, notifications: this.itemsState() };
+        }
         this.unreadCountState.set(0);
       }),
     );
