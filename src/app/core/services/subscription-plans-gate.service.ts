@@ -118,9 +118,9 @@ export class SubscriptionPlansGateService {
     return this.dialog
       .open(SubscriptionPlansDialogComponent, {
         width: 'min(1200px, 96vw)',
-        height: '94vh',
+        height: 'auto',
         maxWidth: '96vw',
-        maxHeight: '94vh',
+        maxHeight: 'calc(100vh - 2rem)',
         disableClose,
         autoFocus: false,
         panelClass: 'subscription-plans-dialog-shell',

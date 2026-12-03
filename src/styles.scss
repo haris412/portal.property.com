@@ -1,11 +1,8 @@
 @use '@angular/material' as mat;
 @use './styles/theme-colors' as theme;
 
-@import 'ag-grid-community/styles/ag-grid.css';
-@import 'ag-grid-community/styles/ag-theme-material.css';
-
 html {
-  color-scheme: light dark;
+  color-scheme: light;
 
   @include mat.theme(
     (
@@ -359,6 +356,19 @@ mat-error {
   --mdc-outlined-text-field-error-hover-outline-color: var(--error-strong);
 }
 
+/* The application uses a light surface system. Keep Material overlays aligned
+   with those tokens even when the operating system prefers dark mode. */
+.mat-mdc-dialog-container {
+  --mat-dialog-container-color: var(--surface);
+  --mat-dialog-subhead-color: var(--font-main);
+  --mat-dialog-supporting-text-color: var(--font-secondary);
+}
+
+.mat-mdc-dialog-surface {
+  background-color: var(--surface) !important;
+  color: var(--font-main);
+}
+
 .mat-mdc-form-field .mdc-floating-label {
   color: var(--font-main) !important;
 }
@@ -580,7 +590,7 @@ div.mat-mdc-autocomplete-panel {
   background: var(--primary-strong);
 }
 
-.ag-theme-material {
+.data-grid-wrap {
   &.dashboard-grid {
     .ag-root-wrapper {
       padding: 0;
@@ -631,6 +641,58 @@ div.mat-mdc-autocomplete-panel {
   .ag-cell {
     display: flex;
     align-items: center;
+  }
+
+  .ag-cell[col-id='actions'] {
+    justify-content: center;
+  }
+
+  app-grid-row-menu-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+
+    button[mat-icon-button] {
+      margin: 0;
+    }
+  }
+
+  .properties-listing-type-badge {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    min-width: 0;
+    max-width: 100%;
+    height: auto !important;
+    min-height: 28px;
+    margin: 0;
+    box-sizing: border-box;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-compact);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .properties-listing-type-cell {
+    justify-content: flex-start;
+  }
+
+  .properties-listing-type-badge--whole {
+    color: var(--font-secondary);
+    background: var(--surface-muted);
+  }
+
+  .properties-listing-type-badge--shared {
+    color: var(--primary);
+    background: var(--primary-soft);
+    border-color: color-mix(in srgb, var(--primary) 20%, var(--border-soft));
   }
 
   .ag-row {
@@ -856,14 +918,16 @@ div.mat-mdc-autocomplete-panel {
 
 /** Subscription plan picker dialog (see `panelClass` on open). */
 .subscription-plans-dialog-shell .mat-mdc-dialog-container {
-  height: 100%;
+  height: auto;
+  max-height: 100%;
   overflow: hidden;
   border-radius: var(--radius-xl);
   padding: 0;
 }
 
 .subscription-plans-dialog-shell .mat-mdc-dialog-surface {
-  height: 100%;
+  height: auto;
+  max-height: 100%;
   overflow: hidden;
   border-radius: var(--radius-xl);
 }

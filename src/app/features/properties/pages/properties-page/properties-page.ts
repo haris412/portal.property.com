@@ -42,20 +42,21 @@ import {
   type PropertiesListFilters,
 } from '../../properties-filters';
 
-const SHARED_BADGE_PILL =
-  'display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;' +
-  'background:color-mix(in srgb, var(--primary) 12%, transparent);color:var(--primary);';
-
 function listingTypeCellRenderer(p: ICellRendererParams<PropertyListingRow>): HTMLElement {
   const el = document.createElement('span');
-  const badge = p.data?.sharedBadge;
-  if (badge) {
-    el.textContent = badge;
-    el.style.cssText = SHARED_BADGE_PILL;
-  } else {
-    el.textContent = (p.context?.wholeLabel as string | undefined) ?? 'Whole property';
-    el.style.color = 'var(--font-secondary)';
-  }
+  const label = p.data?.sharedBadge
+    ?? (p.context?.wholeLabel as string | undefined)
+    ?? 'Whole property';
+
+  el.classList.add(
+    'properties-listing-type-badge',
+    p.data?.sharedBadge
+      ? 'properties-listing-type-badge--shared'
+      : 'properties-listing-type-badge--whole',
+  );
+  el.textContent = label;
+  el.title = label;
+  el.setAttribute('aria-label', label);
   return el;
 }
 
@@ -129,7 +130,14 @@ export class PropertiesPageComponent implements OnInit {
       { field: 'city',         headerValueGetter: () => t('properties.tc.city') },
       { field: 'neighborhood', headerValueGetter: () => t('properties.tc.area') },
       { field: 'purpose',      headerValueGetter: () => t('properties.tc.purpose'),  width: 130 },
-      { field: 'sharedBadge',  headerValueGetter: () => t('properties.tc.listingType'), width: 160, cellRenderer: listingTypeCellRenderer },
+      {
+        field: 'sharedBadge',
+        headerValueGetter: () => t('properties.tc.listingType'),
+        width: 220,
+        minWidth: 220,
+        cellClass: 'properties-listing-type-cell',
+        cellRenderer: listingTypeCellRenderer,
+      },
       { field: 'price',        headerValueGetter: () => t('properties.tc.price'),    width: 120 },
       { field: 'status',       headerValueGetter: () => t('properties.tc.status'),   width: 120 },
       { field: 'lister',       headerValueGetter: () => t('properties.tc.listedBy'), flex: 1, minWidth: 140 },

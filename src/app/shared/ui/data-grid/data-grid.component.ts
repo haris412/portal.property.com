@@ -12,7 +12,26 @@ import {
   type GridOptions,
   type GridReadyEvent,
   type RowSelectionOptions,
+  themeMaterial,
 } from 'ag-grid-community';
+
+const APP_GRID_THEME = themeMaterial.withParams({
+  primaryColor: 'var(--primary)',
+  accentColor: 'var(--primary)',
+  backgroundColor: 'var(--surface)',
+  foregroundColor: 'var(--font-main)',
+  borderColor: 'var(--border-soft)',
+  headerBackgroundColor: 'var(--surface)',
+  headerTextColor: 'var(--font-main)',
+  cellTextColor: 'var(--font-main)',
+  rowHoverColor: 'var(--surface-soft)',
+  selectedRowBackgroundColor: 'var(--secondary)',
+  checkboxCheckedBackgroundColor: 'var(--primary)',
+  checkboxCheckedBorderColor: 'var(--primary)',
+  checkboxCheckedShapeColor: 'var(--surface)',
+  checkboxUncheckedBackgroundColor: 'var(--surface)',
+  checkboxUncheckedBorderColor: 'var(--border-soft-strong)',
+});
 
 const DEFAULT_COL_DEF: ColDef = {
   sortable: true,
@@ -47,6 +66,7 @@ export class DataGridComponent<TData = unknown> {
   readonly gridReady = output<GridApi>();
 
   readonly gridOptions = computed<GridOptions>(() => ({
+    theme: APP_GRID_THEME,
     rowHeight: 80,
     rowStyle: { maxHeight: '72px' },
     rowSelection: {

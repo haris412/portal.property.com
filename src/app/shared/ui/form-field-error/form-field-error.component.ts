@@ -24,12 +24,13 @@ import { AbstractControl, ValidationErrors } from '@angular/forms';
   styles: [
     `
       .form-error {
-        margin: 0 0 0 16px;
-        padding: 4px 0 0;
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: var(--font-main);
-        border-left: 3px solid var(--primary);
+        display: block;
+        margin: 6px 16px 0;
+        padding: 0;
+        font-size: var(--font-size-caption, 0.75rem);
+        line-height: 1.4;
+        letter-spacing: 0.0333333333em;
+        color: var(--error-strong);
       }
     `,
   ],
