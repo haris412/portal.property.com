@@ -27,6 +27,7 @@ import { map } from 'rxjs';
 import { MessagingService } from '../../services/messaging.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { Message } from '../../models/message.model';
+import { MatIconModule } from '@angular/material/icon';
 
 interface SegmentedTabItem {
   key: string;
@@ -36,7 +37,7 @@ interface SegmentedTabItem {
 @Component({
   selector: 'app-inbox-conversations',
   standalone: true,
-  imports: [CommonModule, FormsModule, SegmentedTabsComponent, SmartTimePipe],
+  imports: [CommonModule, FormsModule, MatIconModule, SegmentedTabsComponent, SmartTimePipe],
   templateUrl: './inbox-conversations.html',
   styleUrl: './inbox-conversations.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

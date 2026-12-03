@@ -39,12 +39,8 @@
               [class.conversation-card--active]="selectedConversationId() === conversation._id"
               (click)="selectConversation(conversation._id)"
             >
-              <div class="conversation-card__avatar-wrap">
-                <img
-                  class="conversation-card__avatar"
-                  [src]="'https://i.pravatar.cc/100?img=47'"
-                  [alt]="conversation.senderName"
-                />
+              <div class="conversation-card__avatar-wrap" aria-hidden="true">
+                <mat-icon class="conversation-card__avatar">inbox</mat-icon>
               </div>
 
               <div class="conversation-card__content">
@@ -80,11 +76,7 @@
         <section class="chat-panel">
           <header class="chat-panel__header">
             <div class="chat-panel__profile">
-              <img
-                class="chat-panel__avatar"
-                [src]="'https://i.pravatar.cc/100?img=47'"
-                [alt]="activeConversation.senderName"
-              />
+              <mat-icon class="chat-panel__avatar" aria-hidden="true">inbox</mat-icon>
 
               <div class="chat-panel__info">
                 <h4>{{ activeConversation.senderName }}</h4>
