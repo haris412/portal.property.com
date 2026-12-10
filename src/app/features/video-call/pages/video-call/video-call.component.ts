@@ -72,8 +72,10 @@ export class VideoCallComponent implements OnInit, OnDestroy {
   remoteHasVideo = false;
   /** True after remote peer left while we stayed on the page. */
   remoteDisconnected = false;
-  /** Room id from route (for header). */
+  /** Other participant display name in the top bar (falls back to room id). */
   callRoomLabel = '';
+  /** Local PiP / chat author label. */
+  localDisplayName = 'You';
   /** Local call controls. */
   isMuted = false;
   isVideoOff = false;
@@ -82,6 +84,8 @@ export class VideoCallComponent implements OnInit, OnDestroy {
   chatOpen = false;
   chatConnected = false;
   chatMessages: VideoCallChatMessage[] = [];
+  /** Texts just sent locally — used to ignore any accidental server echo. */
+  private readonly recentOwnChatTexts = new Set<string>();
 
   /** Short-lived join / connection hints (both sides). Clears after a few seconds. */
   transientBanner: string | null = null;
@@ -93,11 +97,12 @@ export class VideoCallComponent implements OnInit, OnDestroy {
       filter(Boolean)
     );
     const token$ = this.route.queryParamMap.pipe(map((q) => q.get('token') ?? ''));
+    const guestName$ = this.route.queryParamMap.pipe(map((q) => q.get('name') ?? ''));
 
-    const { roomName, token: queryTokenRaw } = await firstValueFrom(
-      combineLatest([roomName$, token$]).pipe(
+    const { roomName, token: queryTokenRaw, guestName } = await firstValueFrom(
+      combineLatest([roomName$, token$, guestName$]).pipe(
         take(1),
-        map(([roomName, token]) => ({ roomName, token }))
+        map(([roomName, token, guestName]) => ({ roomName, token, guestName }))
       )
     );
 
@@ -112,6 +117,9 @@ export class VideoCallComponent implements OnInit, OnDestroy {
     const queryToken = decodeQueryTokenParam(queryTokenRaw);
     const sessionToken = this.auth.getAccessToken()?.trim() ?? '';
     const accessToken = sessionToken || queryToken || undefined;
+
+    // Resolve names before joining so both windows get labels even for guest/incognito.
+    await this.resolveCallParticipantLabels(guestName, accessToken);
 
     this.signaling.connect(accessToken);
     this.connectChat(accessToken);
@@ -148,6 +156,7 @@ export class VideoCallComponent implements OnInit, OnDestroy {
         this.flushPendingPeerJoins();
         for (const peer of p.peers || []) {
           if (peer.peerId === p.peerId) continue;
+          this.applyRemoteDisplayName(peer.displayName);
           void this.ensurePeerConnection(peer.peerId, this.shouldInitiateOffer(peer.peerId));
         }
         const othersInRoom = (p.peers ?? []).filter((peer) => peer.peerId !== p.peerId);
@@ -171,10 +180,12 @@ export class VideoCallComponent implements OnInit, OnDestroy {
           if (!this.pendingPeerJoinIds.includes(p.peerId)) {
             this.pendingPeerJoinIds.push(p.peerId);
           }
+          this.applyRemoteDisplayName(p.displayName);
           return;
         }
         this.clearRemoteAloneUiState();
         this.otherJoined = true;
+        this.applyRemoteDisplayName(p.displayName);
         this.showTransient('Another participant joined the call.');
         void this.ensurePeerConnection(p.peerId, this.shouldInitiateOffer(p.peerId));
       })
@@ -217,9 +228,9 @@ export class VideoCallComponent implements OnInit, OnDestroy {
       })
     );
 
-    // Join room via signaling server.
-    this.signaling.joinRoom(this.roomName);
-    this.chatSocket.joinRoom(this.roomName);
+    // Join room via signaling server (always share a display name for the other window).
+    this.signaling.joinRoom(this.roomName, this.localDisplayName);
+    this.chatSocket.joinRoom(this.roomName, this.localDisplayName);
 
     this.attachRemote(this.remoteStream);
   }
@@ -300,11 +311,13 @@ export class VideoCallComponent implements OnInit, OnDestroy {
     const message = rawMessage.trim();
     if (!message) return;
 
+    const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    this.recentOwnChatTexts.add(message);
     this.chatMessages = [
       ...this.chatMessages,
       {
-        id: `local-${Date.now()}`,
-        author: 'You',
+        id: localId,
+        author: this.localDisplayName,
         text: message,
         timeLabel: this.formatMessageTime(new Date()),
         own: true,
@@ -312,7 +325,7 @@ export class VideoCallComponent implements OnInit, OnDestroy {
     ];
 
     try {
-      this.chatSocket.sendMessage(this.roomName, message);
+      this.chatSocket.sendMessage(this.roomName, message, this.localDisplayName);
     } catch {
       this.showTransient('Chat is not connected yet.');
     }
@@ -340,6 +353,17 @@ export class VideoCallComponent implements OnInit, OnDestroy {
       this.chatSocket.message$.subscribe((payload) => {
         const message = this.parseChatMessage(payload);
         if (!message) return;
+
+        const normalizedAuthor = message.author.trim().toLowerCase();
+        const normalizedLocal = this.localDisplayName.trim().toLowerCase();
+        const isOwnAuthor = Boolean(normalizedLocal) && normalizedAuthor === normalizedLocal;
+
+        // Ignore echo of our own send (optimistic bubble already shown).
+        if (isOwnAuthor || this.recentOwnChatTexts.has(message.text)) {
+          this.recentOwnChatTexts.delete(message.text);
+          return;
+        }
+
         this.chatMessages = [...this.chatMessages, message];
         this.cdr.markForCheck();
       })
@@ -444,7 +468,7 @@ export class VideoCallComponent implements OnInit, OnDestroy {
     this.clearRemoteStreamTracks();
     this.signaling.disconnect();
     this.signaling.connect(fresh.trim());
-    this.signaling.joinRoom(this.roomName);
+    this.signaling.joinRoom(this.roomName, this.localDisplayName);
     this.attachRemote(this.remoteStream);
   }
 
@@ -486,6 +510,65 @@ export class VideoCallComponent implements OnInit, OnDestroy {
 
   private isLikelyMongoAppointmentId(value: string): boolean {
     return /^[a-f\d]{24}$/i.test(value.trim());
+  }
+
+  /**
+   * Local + remote labels from appointment call-participants (works for guests too).
+   * Auth/JWT/guest query can override the local label.
+   */
+  private async resolveCallParticipantLabels(
+    guestNameRaw = '',
+    accessToken?: string,
+  ): Promise<void> {
+    const me = this.auth.getCurrentUser();
+    const guestName = decodeURIComponent(String(guestNameRaw || '')).trim();
+    const jwtName = displayNameFromJwt(accessToken);
+    const authName =
+      me?.name?.trim() ||
+      [me?.firstName, me?.lastName].filter(Boolean).join(' ').trim() ||
+      '';
+
+    let clientName = '';
+    let agentName = '';
+    let agentUserId = '';
+
+    if (this.isLikelyMongoAppointmentId(this.roomName)) {
+      try {
+        const participants = await firstValueFrom(
+          this.appointmentsService.getCallParticipants(this.roomName).pipe(take(1)),
+        );
+        clientName = participants.clientName?.trim() || '';
+        agentName = participants.agentName?.trim() || '';
+        agentUserId = participants.agentUserId?.trim() || '';
+      } catch {
+        // Keep route-id fallback if the appointment lookup fails.
+      }
+    }
+
+    const myId = me?._id?.trim() || userIdFromJwt(accessToken) || '';
+    const iAmAgent = Boolean(myId && agentUserId && myId === agentUserId);
+
+    if (iAmAgent) {
+      this.localDisplayName = authName || jwtName || agentName || 'Agent';
+      if (clientName) this.callRoomLabel = clientName;
+    } else {
+      this.localDisplayName =
+        authName || jwtName || guestName || clientName || 'Guest';
+      if (agentName) this.callRoomLabel = agentName;
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  private applyRemoteDisplayName(displayName: string | undefined): void {
+    const name = displayName?.trim();
+    if (!name || name === 'You' || name === 'Guest') return;
+    // Don't overwrite a resolved person name with a weaker placeholder.
+    if (this.callRoomLabel && !this.isLikelyMongoAppointmentId(this.callRoomLabel) && name === 'Participant') {
+      return;
+    }
+    this.callRoomLabel = name;
+    this.cdr.markForCheck();
   }
 
   private patchAppointmentInProgressOnce(): void {
@@ -727,6 +810,36 @@ function decodeQueryTokenParam(raw: string): string {
   } catch {
     return t;
   }
+}
+
+function decodeJwtPayload(token?: string | null): Record<string, unknown> | null {
+  const raw = token?.trim();
+  if (!raw) return null;
+  const parts = raw.split('.');
+  if (parts.length < 2) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = atob(base64);
+    const parsed = JSON.parse(json) as unknown;
+    return isRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function displayNameFromJwt(token?: string | null): string {
+  const payload = decodeJwtPayload(token);
+  if (!payload) return '';
+  const name = payload['name'];
+  if (typeof name === 'string' && name.trim()) return name.trim();
+  return '';
+}
+
+function userIdFromJwt(token?: string | null): string {
+  const payload = decodeJwtPayload(token);
+  if (!payload) return '';
+  const id = payload['userId'] ?? payload['id'] ?? payload['sub'];
+  return typeof id === 'string' ? id.trim() : '';
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

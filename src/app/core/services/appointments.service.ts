@@ -342,6 +342,34 @@ export class AppointmentsService {
     );
   }
 
+  /** Public names for `/video/:appointmentId` header labels. */
+  getCallParticipants(appointmentId: string): Observable<{
+    clientName: string | null;
+    agentName: string | null;
+    agentUserId: string | null;
+  }> {
+    const url = `${this.base}/${encodeURIComponent(appointmentId)}/call-participants`;
+    return this.http.get<unknown>(url).pipe(
+      map((body) => {
+        const data =
+          body && typeof body === 'object' && 'data' in body
+            ? (body as { data?: Record<string, unknown> }).data
+            : (body as Record<string, unknown> | undefined);
+        const clientName =
+          typeof data?.['clientName'] === 'string' ? data['clientName'].trim() : null;
+        const agentName =
+          typeof data?.['agentName'] === 'string' ? data['agentName'].trim() : null;
+        const agentUserId =
+          typeof data?.['agentUserId'] === 'string' ? data['agentUserId'].trim() : null;
+        return {
+          clientName: clientName || null,
+          agentName: agentName || null,
+          agentUserId: agentUserId || null,
+        };
+      })
+    );
+  }
+
   /**
    * PATCH `/api/appointments/:id/status` — updates status and optionally persists the video room URL.
    * Backend status values may be PascalCase (e.g. `Confirmed`).

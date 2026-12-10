@@ -52,6 +52,10 @@ export class VideoChatSocketService {
 
     this.socket.on('connect', () => this.connected$.next(true));
     this.socket.on('disconnect', () => this.connected$.next(false));
+    this.socket.on('connect_error', (err: unknown) => {
+      this.connected$.next(false);
+      this.errorSubject.next(err);
+    });
 
     this.socket.on('video-chat-message', (p: unknown) => this.messageSubject.next(p));
     this.socket.on('video-chat-history', (p: unknown) => this.historySubject.next(p));
@@ -62,12 +66,24 @@ export class VideoChatSocketService {
     );
   }
 
-  joinRoom(roomName: string): void {
-    this.requireSocket().emit('join-video-chat-room', { roomName });
+  joinRoom(roomName: string, displayName?: string): void {
+    const socket = this.requireSocket();
+    const name = displayName?.trim() || undefined;
+    const emit = () => socket.emit('join-video-chat-room', { roomName, displayName: name });
+    if (socket.connected) emit();
+    else socket.once('connect', emit);
   }
 
-  sendMessage(roomName: string, message: string): void {
-    this.requireSocket().emit('send-video-chat-message', { roomName, message });
+  sendMessage(roomName: string, message: string, senderName?: string): void {
+    const socket = this.requireSocket();
+    if (!socket.connected) {
+      throw new Error('Video chat socket is not connected yet');
+    }
+    socket.emit('send-video-chat-message', {
+      roomName,
+      message,
+      senderName: senderName?.trim() || undefined,
+    });
   }
 
   /**

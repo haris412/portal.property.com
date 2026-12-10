@@ -7,11 +7,12 @@ import { BehaviorSubject, Observable, Subject } from 'rxjs';
 export interface RoomJoinedPayload {
   roomName: string;
   peerId: string;
-  peers: Array<{ peerId: string }>;
+  peers: Array<{ peerId: string; displayName?: string }>;
 }
 
 export interface PeerJoinedPayload {
   peerId: string;
+  displayName?: string;
 }
 
 export interface PeerLeftPayload {
@@ -111,9 +112,10 @@ export class WebRtcSignalingService {
   /**
    * Server expects `join-room` only after the socket is connected; emitting too early is ignored.
    */
-  joinRoom(roomName: string): void {
+  joinRoom(roomName: string, displayName?: string): void {
     const socket = this.requireSocket();
-    const emit = () => socket.emit('join-room', { roomName });
+    const name = displayName?.trim() || undefined;
+    const emit = () => socket.emit('join-room', { roomName, displayName: name });
     if (socket.connected) emit();
     else socket.once('connect', emit);
   }
