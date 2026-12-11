@@ -21,7 +21,7 @@
                type="number"
                formControlName="price"
                placeholder="75000"
-               min="0"
+               min="1"
                (keydown)="blockMinus($event)" />
         <div matSuffix class="number-stepper-field__suffix number-stepper-field__suffix--controls-only">
           <div class="number-stepper-field__stepper">
@@ -40,6 +40,8 @@
             {{ form.controls.price.getError('server') }}
           } @else if (form.controls.price.hasError('required')) {
             {{ 'addListing.pricing.price.required' | translate }}
+          } @else if (form.controls.price.hasError('min')) {
+            {{ 'addListing.pricing.price.min' | translate }}
           }
         </mat-error>
       </mat-form-field>
@@ -53,7 +55,7 @@
                type="number"
                formControlName="areaSize"
                placeholder="1200"
-               min="0"
+               min="1"
                (keydown)="blockMinus($event)" />
         <div matSuffix class="number-stepper-field__suffix">
           <div class="number-stepper-field__stepper">
@@ -73,6 +75,8 @@
             {{ form.controls.areaSize.getError('server') }}
           } @else if (form.controls.areaSize.hasError('required')) {
             {{ 'addListing.pricing.areaSize.required' | translate }}
+          } @else if (form.controls.areaSize.hasError('min')) {
+            {{ 'addListing.pricing.areaSize.min' | translate }}
           }
         </mat-error>
       </mat-form-field>

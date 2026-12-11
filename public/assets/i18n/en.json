@@ -562,8 +562,8 @@
     "pricing": {
       "title": "Pricing & Details",
       "description": "Set the pricing, size, and property breakdown for buyers or renters.",
-      "price": { "label": "Price", "hint": "(Total)", "required": "Price is required", "sharedLabel": "Rent for offered room(s)", "sharedHint": "(Rooms offered only)" },
-      "areaSize": { "label": "Area Size", "required": "Area size is required" },
+      "price": { "label": "Price", "hint": "(Total)", "required": "Price is required", "min": "Price must be greater than 0", "sharedLabel": "Rent for offered room(s)", "sharedHint": "(Rooms offered only)" },
+      "areaSize": { "label": "Area Size", "required": "Area size is required", "min": "Area size must be greater than 0" },
       "areaUnit": { "label": "Area Unit", "required": "Area unit is required" }
     },
     "shared": {

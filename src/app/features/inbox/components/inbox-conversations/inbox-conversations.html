@@ -32,7 +32,10 @@
     <div class="col-12 col-xl-4">
       <aside class="conversation-list h-100">
         <div class="conversation-list__stack">
-          @for (conversation of filteredConversations(); track trackByConversation($index, conversation)) {
+          @for (
+            conversation of filteredConversations();
+            track trackByConversation($index, conversation)
+          ) {
             <button
               type="button"
               class="conversation-card"
@@ -40,7 +43,11 @@
               (click)="selectConversation(conversation._id)"
             >
               <div class="conversation-card__avatar-wrap" aria-hidden="true">
-                <mat-icon class="conversation-card__avatar">inbox</mat-icon>
+                <span class="conversation-card__avatar">{{
+                conversation?.senderName?.trim()?.includes(' ')
+                  ? conversation.senderName.trim().split(' ').map(name => name[0]).join('').toUpperCase()
+                  : conversation?.senderName?.slice(0, 2)?.toUpperCase()
+                }}</span>
               </div>
 
               <div class="conversation-card__content">
@@ -63,9 +70,7 @@
               }
             </button>
           } @empty {
-            <div class="conversation-list__empty">
-              No conversations found in this tab.
-            </div>
+            <div class="conversation-list__empty">No conversations found in this tab.</div>
           }
         </div>
       </aside>
@@ -76,7 +81,11 @@
         <section class="chat-panel">
           <header class="chat-panel__header">
             <div class="chat-panel__profile">
-              <mat-icon class="chat-panel__avatar" aria-hidden="true">inbox</mat-icon>
+              <span class="chat-panel__avatar" aria-hidden="true">{{
+                activeConversation?.senderName?.trim()?.includes(' ')
+                  ? activeConversation.senderName.trim().split(' ').map(name => name[0]).join('').toUpperCase()
+                  : activeConversation?.senderName?.slice(0, 2)?.toUpperCase()
+              }}</span>
 
               <div class="chat-panel__info">
                 <h4>{{ activeConversation.senderName }}</h4>
@@ -123,11 +132,7 @@
               </div>
 
               <div class="col-12 col-sm-auto">
-                <button
-                  type="button"
-                  class="btn chat-panel__send-button w-100"
-                  (click)="send()"
-                >
+                <button type="button" class="btn chat-panel__send-button w-100" (click)="send()">
                   Send
                 </button>
               </div>
@@ -136,9 +141,7 @@
         </section>
       } @else {
         <section class="chat-panel chat-panel--empty">
-          <div class="chat-panel__empty-state">
-            Select a conversation to view messages.
-          </div>
+          <div class="chat-panel__empty-state">Select a conversation to view messages.</div>
         </section>
       }
     </div>

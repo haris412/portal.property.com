@@ -282,7 +282,13 @@ export class AddListingPageComponent implements AfterViewInit {
   });
 
   readonly isSharedPropertyType = computed(() =>
-    this.addListingService.getCategorySlugById(this.formSnapshot().basic.propertyTypeId) === SHARED_PROPERTY_TYPE_SLUG
+    this.addListingService.getCategorySlugById(this.formSnapshot().basic.propertyTypeId) === SHARED_PROPERTY_TYPE_SLUG 
+  );
+
+  readonly hideBedroomBathroomCounters = computed(() =>
+    [SHARED_PROPERTY_TYPE_SLUG, 'plots', 'commercial'].includes(
+      this.addListingService.getCategorySlugById(this.formSnapshot().basic.propertyTypeId),
+    )
   );
 
   /** Shared section shows only for the Shared property type. null while the catalog is loading (slugs unknown). */
@@ -594,8 +600,8 @@ export class AddListingPageComponent implements AfterViewInit {
 
   private buildPayload(uploadedMedia: UploadedMediaPayload): CreateListingPayload {
     const pricing = this.pricingForm.getRawValue();
-    // Shared property type hides bedrooms and bathrooms, so don't send their hidden default values
-    if (this.isSharedPropertyType()) {
+    // These property types hide bedrooms and bathrooms, so don't send their hidden default values.
+    if (this.hideBedroomBathroomCounters()) {
       pricing.numBedrooms  = null;
       pricing.numBathrooms = null;
     }

@@ -56,11 +56,11 @@ export class PricingDetailsSectionComponent implements OnInit {
   /** Shared listing: price is the rent for the offered room(s), not the whole property. */
   readonly isShared = input(false);
 
-  /** Shared property type: bedrooms and bathrooms don't apply, so those counters are hidden. */
-  readonly isSharedPropertyType = input(false);
+  /** Property types without bedroom or bathroom counts hide those counters. */
+  readonly hideBedroomBathroomCounters = input(false);
 
   readonly visibleCounters = computed(() =>
-    this.isSharedPropertyType()
+    this.hideBedroomBathroomCounters()
       ? this.counters.filter(c => c.id !== 'numBedrooms' && c.id !== 'numBathrooms')
       : this.counters
   );
@@ -88,7 +88,8 @@ export class PricingDetailsSectionComponent implements OnInit {
   stepControl(controlName: string, direction: 1 | -1): void {
     const ctrl = this.form.get(controlName);
     if (!ctrl) return;
-    const next = Math.max(0, Number(ctrl.value ?? 0) + direction);
+    const min = controlName === 'price' || controlName === 'areaSize' ? 1 : 0;
+    const next = Math.max(min, Number(ctrl.value ?? 0) + direction);
     ctrl.setValue(next);
     ctrl.markAsTouched();
   }
@@ -101,8 +102,8 @@ export class PricingDetailsSectionComponent implements OnInit {
   }
   private buildForm() {
     const form = this.fb.nonNullable.group({
-      price:            [75000,  [Validators.required, Validators.min(0)]],
-      areaSize:         [1200,   [Validators.required, Validators.min(0)]],
+      price:            [75000,  [Validators.required, Validators.min(1)]],
+      areaSize:         [1200,   [Validators.required, Validators.min(1)]],
       areaUnit:         ['sqft',  Validators.required],
       numBedrooms:      [2,      [Validators.required, Validators.min(0)]],
       numBathrooms:     [2,      [Validators.required, Validators.min(0)]],
