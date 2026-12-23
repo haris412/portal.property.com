@@ -235,7 +235,11 @@ export class PropertyLocationStepComponent implements OnInit {
               this.searchState.set({ status: 'error', message: 'Could not load suggestions. Please try again.' });
               return of([] as GooglePlacePrediction[]);
             }),
-            finalize(() => this.searchState.set({ status: 'idle' }))
+            finalize(() => {
+              if (this.searchState().status === 'loading') {
+                this.searchState.set({ status: 'idle' });
+              }
+            })
           );
         }),
         takeUntilDestroyed(this.destroyRef)

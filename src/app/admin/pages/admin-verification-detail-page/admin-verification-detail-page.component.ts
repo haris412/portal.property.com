@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { take } from 'rxjs';
+import { finalize, take } from 'rxjs';
 
 import { InfoBannerComponent } from '../../../shared/ui/info-banner/info-banner';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header';
@@ -110,7 +110,9 @@ export class AdminVerificationDetailPageComponent {
 
   private saveReview(userId: string, decision: 'verified' | 'rejected', rejectionReason?: string): void {
     this.saving.set(true);
-    this.api.review(userId, decision, rejectionReason).subscribe({
+    this.api.review(userId, decision, rejectionReason).pipe(
+      finalize(() => this.saving.set(false)),
+    ).subscribe({
       next: () => {
         const key = decision === 'verified'
           ? 'verification.admin.verifiedToast'
@@ -119,7 +121,6 @@ export class AdminVerificationDetailPageComponent {
         void this.router.navigate(['..'], { relativeTo: this.route });
       },
       error: (error) => {
-        this.saving.set(false);
         this.notifications.error(apiErrorSummary(error));
       },
     });

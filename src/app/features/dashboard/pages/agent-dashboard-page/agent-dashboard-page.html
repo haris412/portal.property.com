@@ -9,6 +9,14 @@
       </div>
     </header>
 
+    @if (loadError(); as err) {
+      <app-info-banner class="d-block mb-3" icon="error_outline" [text]="err" />
+      <button type="button" class="btn btn-outline-primary mb-3" (click)="retryLoad()">Retry</button>
+    } @else if (loading()) {
+      <p class="text-secondary">Loading dashboard…</p>
+    }
+
+    @if (!loadError() && !loading()) {
     <div class="agent-dashboard-page__stack">
       <app-dashboard-hero-card
         [title]="hero().title"
@@ -74,5 +82,6 @@
         [showAgentColumn]="showAgentOverview()"
       />
     </div>
+    }
   </div>
 </app-page-shell>

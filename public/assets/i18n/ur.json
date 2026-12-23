@@ -185,7 +185,37 @@
       "dashboard": "ڈیش بورڈ",
       "agencies": "ایجنسیاں",
       "users": "ایجنسی صارفین",
-      "verifications": "ایجنٹ تصدیقات"
+      "verifications": "ایجنٹ تصدیقات",
+      "exceptionLogs": "استثنائی لاگز"
+    }
+  },
+  "exceptionLogs": {
+    "title": "استثنائی لاگز",
+    "subtitle": "API، عوامی سائٹ اور پورٹل کی خرابیاں دیکھیں۔",
+    "loading": "لاگز لوڈ ہو رہے ہیں...",
+    "noData": "ان فلٹرز سے کوئی لاگ نہیں ملا۔",
+    "loadError": "استثنائی لاگز لوڈ نہیں ہو سکے۔",
+    "detailError": "یہ لاگ لوڈ نہیں ہو سکا۔",
+    "detailTitle": "لاگ تفصیل",
+    "filters": {
+      "search": "تلاش",
+      "searchPlaceholder": "پیغام، پاتھ یا ریکویسٹ آئی ڈی",
+      "source": "ماخذ",
+      "level": "سطح",
+      "kind": "قسم",
+      "status": "اسٹیٹس",
+      "from": "سے",
+      "to": "تک",
+      "all": "سب"
+    },
+    "columns": {
+      "createdAt": "تاریخ",
+      "level": "سطح",
+      "source": "ماخذ",
+      "status": "اسٹیٹس",
+      "kind": "قسم",
+      "path": "پاتھ",
+      "message": "پیغام"
     }
   },
   "header": {

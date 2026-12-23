@@ -55,6 +55,8 @@ export class InboxConversations implements AfterViewChecked, OnInit {
 
   readonly conversations = signal<ConversationItem[]>([]);
   readonly messages = signal<any[]>([]);
+  readonly conversationsError = signal<string | null>(null);
+  readonly messagesError = signal<string | null>(null);
 
   readonly tabs = computed<SegmentedTabItem[]>(() => {
     const items = this.conversations();
@@ -120,6 +122,7 @@ export class InboxConversations implements AfterViewChecked, OnInit {
   }
 
   loadMessages(id: string): void {
+    this.messagesError.set(null);
     this.conversationService
       .getMessages(id)
       .pipe(map((res) => res?.data?.messages ?? []))
@@ -128,11 +131,15 @@ export class InboxConversations implements AfterViewChecked, OnInit {
           this.messages.set(msgs);
           this.shouldScrollToBottom = true;
         },
-        error: (err) => console.error('Failed to load messages:', err),
+        error: () => {
+          this.messages.set([]);
+          this.messagesError.set('Could not load messages. Please try again.');
+        },
       });
   }
 
   loadConversations(): void {
+    this.conversationsError.set(null);
     this.conversationService
       .getConversations()
       .pipe(map((res) => res?.data?.conversations ?? []))
@@ -140,7 +147,10 @@ export class InboxConversations implements AfterViewChecked, OnInit {
         next: (conversations) => {
           this.conversations.set(conversations);
         },
-        error: (err) => console.error('Failed to load conversations:', err),
+        error: () => {
+          this.conversations.set([]);
+          this.conversationsError.set('Could not load conversations. Please try again.');
+        },
       });
   }
 

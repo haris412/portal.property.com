@@ -13,6 +13,7 @@ import { of, merge } from 'rxjs';
 import { catchError, filter, finalize, switchMap, take } from 'rxjs/operators';
 
 import { PageShellComponent } from '../../../../shared/ui/page-shell/page-shell';
+import { InfoBannerComponent } from '../../../../shared/ui/info-banner/info-banner';
 
 import { DashboardHeroCardComponent } from '../../components/dashboard-hero-card/dashboard-hero-card';
 import { PortfolioBreakdownCardComponent } from '../../components/portfolio-breakdown-card/portfolio-breakdown-card';
@@ -44,6 +45,7 @@ import {
   standalone: true,
   imports: [
     PageShellComponent,
+    InfoBannerComponent,
     DashboardHeroCardComponent,
     PortfolioBreakdownCardComponent,
     PlanSummaryCardComponent,
@@ -68,6 +70,8 @@ export class AgentDashboardPageComponent {
   });
 
   private readonly dashboardVm = signal<DashboardViewModel | null>(null);
+  readonly loadError = signal<string | null>(null);
+  readonly loading = signal(true);
 
   /** Greeting line in the dashboard header. */
   readonly displayName = computed(() => {
@@ -119,13 +123,40 @@ export class AgentDashboardPageComponent {
         finalize(() => this.cdr.markForCheck()),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe((data) => {
-        this.dashboardVm.set(data);
-        this.cdr.markForCheck();
+      .subscribe({
+        next: (data) => {
+          this.dashboardVm.set(data);
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.loadError.set('Could not load dashboard data. Please try again.');
+          this.dashboardVm.set(null);
+          this.loading.set(false);
+          this.cdr.markForCheck();
+        }
       });
   }
 
+  retryLoad(): void {
+    this.loading.set(true);
+    this.loadError.set(null);
+    this.fetchDashboardVm().pipe(take(1)).subscribe({
+      next: (data) => {
+        this.dashboardVm.set(data);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.loadError.set('Could not load dashboard data. Please try again.');
+        this.dashboardVm.set(null);
+        this.loading.set(false);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
   private fetchDashboardVm() {
+    this.loading.set(true);
+    this.loadError.set(null);
     return this.auth.currentUser$.pipe(
       take(1),
       switchMap((user) => {
@@ -142,9 +173,13 @@ export class AgentDashboardPageComponent {
           'there';
 
         return this.dashboardService.getDashboardApiData(roleIds, userId, displayName).pipe(
-          catchError(() => of(null))
+          catchError(() => {
+            this.loadError.set('Could not load dashboard data. Please try again.');
+            return of(null);
+          })
         );
-      })
+      }),
+      finalize(() => this.loading.set(false))
     );
   }
 

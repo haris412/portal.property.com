@@ -1,0 +1,153 @@
+<div class="admin-exception-logs-page">
+  <div class="container-fluid admin-exception-logs-page__container">
+    <app-page-header
+      [title]="'exceptionLogs.title' | translate"
+      [subtitle]="'exceptionLogs.subtitle' | translate"
+      [actions]="headerActions"
+      (actionClicked)="onHeaderAction($event)"
+    />
+
+    @if (loadError(); as err) {
+      <app-info-banner class="d-block mb-3" icon="error_outline" [text]="err" />
+    }
+
+    <form class="admin-exception-logs-page__filters section-card" [formGroup]="filterForm" (ngSubmit)="$event.preventDefault()">
+      <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-4 col-lg-3">
+          <label class="admin-exception-logs-page__filter-label" for="el-search">{{ 'exceptionLogs.filters.search' | translate }}</label>
+          <mat-form-field appearance="outline" class="w-100">
+            <input id="el-search" matInput [placeholder]="'exceptionLogs.filters.searchPlaceholder' | translate" formControlName="search" />
+          </mat-form-field>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="admin-exception-logs-page__filter-label" for="el-source">{{ 'exceptionLogs.filters.source' | translate }}</label>
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-select id="el-source" formControlName="source">
+              <mat-option value="">{{ 'exceptionLogs.filters.all' | translate }}</mat-option>
+              <mat-option value="api">api</mat-option>
+              <mat-option value="public-web">public-web</mat-option>
+              <mat-option value="portal">portal</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="admin-exception-logs-page__filter-label" for="el-level">{{ 'exceptionLogs.filters.level' | translate }}</label>
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-select id="el-level" formControlName="level">
+              <mat-option value="">{{ 'exceptionLogs.filters.all' | translate }}</mat-option>
+              <mat-option value="warn">warn</mat-option>
+              <mat-option value="error">error</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="admin-exception-logs-page__filter-label" for="el-kind">{{ 'exceptionLogs.filters.kind' | translate }}</label>
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-select id="el-kind" formControlName="kind">
+              <mat-option value="">{{ 'exceptionLogs.filters.all' | translate }}</mat-option>
+              <mat-option value="http">http</mat-option>
+              <mat-option value="client">client</mat-option>
+              <mat-option value="cron">cron</mat-option>
+              <mat-option value="socket">socket</mat-option>
+              <mat-option value="uncaught">uncaught</mat-option>
+              <mat-option value="unhandledRejection">unhandledRejection</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="admin-exception-logs-page__filter-label" for="el-status">{{ 'exceptionLogs.filters.status' | translate }}</label>
+          <mat-form-field appearance="outline" class="w-100">
+            <input id="el-status" matInput type="number" formControlName="statusCode" />
+          </mat-form-field>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="admin-exception-logs-page__filter-label" for="el-from">{{ 'exceptionLogs.filters.from' | translate }}</label>
+          <mat-form-field appearance="outline" class="w-100">
+            <input id="el-from" matInput type="date" formControlName="from" />
+          </mat-form-field>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="admin-exception-logs-page__filter-label" for="el-to">{{ 'exceptionLogs.filters.to' | translate }}</label>
+          <mat-form-field appearance="outline" class="w-100">
+            <input id="el-to" matInput type="date" formControlName="to" />
+          </mat-form-field>
+        </div>
+      </div>
+    </form>
+
+    <div class="admin-exception-logs-page__table-wrap section-card">
+      @if (loading()) {
+        <div class="admin-exception-logs-page__loading">
+          <mat-progress-spinner mode="indeterminate" diameter="40" />
+          <span>{{ 'exceptionLogs.loading' | translate }}</span>
+        </div>
+      } @else if (logs().length === 0) {
+        <div class="admin-exception-logs-page__empty">
+          <mat-icon fontIcon="receipt_long" aria-hidden="true" />
+          <p>{{ 'exceptionLogs.noData' | translate }}</p>
+        </div>
+      } @else {
+        <app-data-grid
+          [rowData]="logs()"
+          [columnDefs]="columnDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptionsInput]="gridOptions"
+          [pagination]="false"
+          [heightPx]="520"
+          (rowClickedEvent)="onRowClicked($event)"
+        />
+        <footer class="admin-exception-logs-page__pager">
+          <span>{{ 'pagination.page' | translate: { current: page(), total: totalPages() } }} · {{ 'pagination.total' | translate: { count: total() } }}</span>
+          <div class="admin-exception-logs-page__pager-btns">
+            <button type="button" mat-stroked-button [disabled]="page() <= 1 || loading()" (click)="goPrev()">
+              {{ 'base.previous' | translate }}
+            </button>
+            <button type="button" mat-stroked-button [disabled]="page() >= totalPages() || loading()" (click)="goNext()">
+              {{ 'base.next' | translate }}
+            </button>
+          </div>
+        </footer>
+      }
+    </div>
+
+    @if (detailLoading()) {
+      <div class="admin-exception-logs-page__detail section-card">
+        <mat-progress-spinner mode="indeterminate" diameter="32" />
+      </div>
+    } @else if (selected(); as log) {
+      <section class="admin-exception-logs-page__detail section-card">
+        <div class="admin-exception-logs-page__detail-header">
+          <h2>{{ 'exceptionLogs.detailTitle' | translate }}</h2>
+          <button type="button" mat-stroked-button (click)="closeDetail()">{{ 'base.close' | translate }}</button>
+        </div>
+        <dl class="admin-exception-logs-page__detail-grid">
+          <div><dt>{{ 'exceptionLogs.columns.createdAt' | translate }}</dt><dd>{{ log.createdAt | date:'medium' }}</dd></div>
+          <div><dt>{{ 'exceptionLogs.columns.level' | translate }}</dt><dd>{{ log.level }}</dd></div>
+          <div><dt>{{ 'exceptionLogs.columns.source' | translate }}</dt><dd>{{ log.source }}</dd></div>
+          <div><dt>{{ 'exceptionLogs.columns.kind' | translate }}</dt><dd>{{ log.kind }}</dd></div>
+          <div><dt>{{ 'exceptionLogs.columns.status' | translate }}</dt><dd>{{ log.statusCode ?? '—' }}</dd></div>
+          <div><dt>{{ 'exceptionLogs.columns.path' | translate }}</dt><dd>{{ log.method }} {{ log.path }}</dd></div>
+          <div><dt>Request ID</dt><dd>{{ log.requestId || '—' }}</dd></div>
+          <div><dt>User</dt><dd>{{ log.userId || '—' }}</dd></div>
+          <div class="admin-exception-logs-page__full"><dt>{{ 'exceptionLogs.columns.message' | translate }}</dt><dd>{{ log.message }}</dd></div>
+        </dl>
+        @if (log.stack) {
+          <h3>Stack</h3>
+          <pre>{{ log.stack }}</pre>
+        }
+        @if (log.requestBody) {
+          <h3>Request body</h3>
+          <pre>{{ log.requestBody | json }}</pre>
+        }
+        @if (log.query) {
+          <h3>Query</h3>
+          <pre>{{ log.query | json }}</pre>
+        }
+        @if (log.clientContext) {
+          <h3>Client context</h3>
+          <pre>{{ log.clientContext | json }}</pre>
+        }
+      </section>
+    }
+  </div>
+</div>

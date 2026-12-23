@@ -4,7 +4,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent, SidebarNavItem } from './sidebar/sidebar.component';
 import { HeaderComponent } from './header/header.component';
-import { NotificationContainerComponent } from '../shared/ui/notification-container/notification-container.component';
 import { AuthService } from '../core/services/auth.service';
 import { SubscriptionPlansGateService } from '../core/services/subscription-plans-gate.service';
 import { hasPrimaryAgencyAdminRole, isAdminRole } from '../core/models/role.models';
@@ -40,7 +39,7 @@ const PRIMARY_AGENCY_ADMIN_ONLY_ROUTES = new Set(['/agents']);
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, NotificationContainerComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,10 +1,11 @@
 import {
   ApplicationConfig,
   APP_INITIALIZER,
+  ErrorHandler,
   importProvidersFrom,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withNavigationErrorHandler, withViewTransitions } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { MatDialogModule } from '@angular/material/dialog';
@@ -19,6 +20,10 @@ import { AdminAuthService } from './core/services/admin-auth.service';
 import { environment } from '../environments/environment';
 import { loadingInterceptor } from './core/interceptors/loading.interceptor';
 import { urlInterceptor } from './core/interceptors/url.interceptor';
+import { timeoutInterceptor } from './core/interceptors/timeout.interceptor';
+import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { GlobalErrorHandler } from './core/handlers/global-error.handler';
+import { navigationErrorHandler } from './core/handlers/navigation-error.handler';
 import { initializeFirebaseApp } from './core/firebase/firebase-initializer';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
@@ -50,8 +55,20 @@ export const appConfig: ApplicationConfig = {
         },
       }),
     ),
-    provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
-    provideHttpClient(withInterceptors([urlInterceptor,authInterceptor, loadingInterceptor])),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      withViewTransitions(),
+      withNavigationErrorHandler(navigationErrorHandler),
+    ),
+    { provide: ErrorHandler, useClass: GlobalErrorHandler },
+    provideHttpClient(withInterceptors([
+      urlInterceptor,
+      authInterceptor,
+      loadingInterceptor,
+      errorInterceptor,
+      timeoutInterceptor,
+    ])),
     {
       provide: APP_INITIALIZER,
       useFactory: restoreSessionFactory,

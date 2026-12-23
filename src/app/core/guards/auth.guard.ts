@@ -19,7 +19,7 @@ export const authGuard: CanActivateFn = async () => {
     return true;
   }
 
-  return true;
+  return router.createUrlTree(['/auth']);
 };
 
 /** Redirects Buyer users away from /dashboard to /appointments. */

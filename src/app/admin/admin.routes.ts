@@ -10,6 +10,7 @@ import { AdminAgencyUsersPageComponent } from './pages/admin-agency-users-page/a
 import { AdminAddAgencyUserPageComponent } from './pages/admin-add-agency-user-page/admin-add-agency-user-page.component';
 import { AdminVerificationsPageComponent } from './pages/admin-verifications-page/admin-verifications-page.component';
 import { AdminVerificationDetailPageComponent } from './pages/admin-verification-detail-page/admin-verification-detail-page.component';
+import { AdminExceptionLogsPageComponent } from './pages/admin-exception-logs-page/admin-exception-logs-page.component';
 import { adminAgenciesResolver } from './resolvers/admin-agencies.resolver';
 
 export const ADMIN_ROUTES: Routes = [
@@ -67,6 +68,11 @@ export const ADMIN_ROUTES: Routes = [
         path: 'add-user',
         component: AdminAddAgencyUserPageComponent,
         title: 'Add agency user',
+      },
+      {
+        path: 'exception-logs',
+        component: AdminExceptionLogsPageComponent,
+        title: 'Exception logs',
       },
     ],
   },

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent, SidebarNavItem } from '../../layout/sidebar/sidebar.component';
 import { AdminHeaderComponent } from './admin-header.component';
-import { NotificationContainerComponent } from '../../shared/ui/notification-container/notification-container.component';
 
 @Component({
   selector: 'app-admin-layout',
@@ -11,7 +10,6 @@ import { NotificationContainerComponent } from '../../shared/ui/notification-con
     RouterOutlet,
     SidebarComponent,
     AdminHeaderComponent,
-    NotificationContainerComponent,
   ],
   templateUrl: './admin-layout.component.html',
   styleUrl: '../../layout/layout.component.scss',
@@ -26,6 +24,7 @@ export class AdminLayoutComponent {
     { label: 'adminSidebar.nav.verifications', route: '/admin/verifications', icon: 'fact_check', exact: false },
     { label: 'adminSidebar.nav.agencies',  route: '/admin/agencies',  icon: 'apartment', exact: true },
     { label: 'adminSidebar.nav.users',         route: '/admin/users',         icon: 'people',     exact: true },
+    { label: 'adminSidebar.nav.exceptionLogs', route: '/admin/exception-logs', icon: 'receipt_long', exact: true },
   ];
 
   toggleSidebar(): void {

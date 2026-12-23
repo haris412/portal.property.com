@@ -1,4 +1,5 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { SkipLoading } from '../interceptors/loading.interceptor';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
 import type { GooglePlacePrediction, PlaceSuggestion } from '../models/google-places.models';
@@ -23,7 +24,8 @@ export class GooglePlacesService {
 
     return this.http.post<{ data: { suggestions: GooglePlacePrediction[] } }>(
       `${environment.apiUrl}/places/autocomplete`,
-      { input: query }
+      { input: query },
+      { context: new HttpContext().set(SkipLoading, true) },
     ).pipe(
       map(res => res?.data.suggestions ?? []),
       catchError(() => of([]))

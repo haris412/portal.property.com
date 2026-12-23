@@ -188,7 +188,37 @@
       "dashboard": "Dashboard",
       "agencies": "Agencies",
       "users": "Agency Users",
-      "verifications": "Agent verifications"
+      "verifications": "Agent verifications",
+      "exceptionLogs": "Exception logs"
+    }
+  },
+  "exceptionLogs": {
+    "title": "Exception logs",
+    "subtitle": "Review API, public site, and portal errors.",
+    "loading": "Loading exception logs...",
+    "noData": "No exception logs match these filters.",
+    "loadError": "Could not load exception logs.",
+    "detailError": "Could not load this exception log.",
+    "detailTitle": "Log detail",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Message, path, or request id",
+      "source": "Source",
+      "level": "Level",
+      "kind": "Kind",
+      "status": "Status",
+      "from": "From",
+      "to": "To",
+      "all": "All"
+    },
+    "columns": {
+      "createdAt": "Created",
+      "level": "Level",
+      "source": "Source",
+      "status": "Status",
+      "kind": "Kind",
+      "path": "Path",
+      "message": "Message"
     }
   },
   "header": {

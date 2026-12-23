@@ -19,6 +19,20 @@
     </div>
   </div>
 
+  @if (conversationsError(); as err) {
+    <div class="alert alert-danger d-flex align-items-center justify-content-between" role="alert">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="loadConversations()">Retry</button>
+    </div>
+  }
+
+  @if (messagesError(); as err) {
+    <div class="alert alert-danger d-flex align-items-center justify-content-between" role="alert">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="selectedConversationId() && loadMessages(selectedConversationId())">Retry</button>
+    </div>
+  }
+
   <div class="inbox-conversations__tabs">
     <app-segmented-tabs
       [tabs]="tabs()"

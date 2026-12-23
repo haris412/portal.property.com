@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { SkipLoading } from '../interceptors/loading.interceptor';
 import { Observable, finalize, map, of, shareReplay, tap } from 'rxjs';
 
 const NOTIFICATIONS_PAGE_SIZE = 10;
@@ -176,7 +177,9 @@ export class AppNotificationsService {
   refreshUnreadCount(): Observable<number> {
     if (this.unreadCountRequest$) return this.unreadCountRequest$;
 
-    this.unreadCountRequest$ = this.http.get<unknown>('/notifications/unread-count').pipe(
+    this.unreadCountRequest$ = this.http.get<unknown>('/notifications/unread-count', {
+      context: new HttpContext().set(SkipLoading, true),
+    }).pipe(
       map((response) => parseUnreadCount(response) ?? 0),
       tap((count) => this.unreadCountState.set(count)),
       finalize(() => {
