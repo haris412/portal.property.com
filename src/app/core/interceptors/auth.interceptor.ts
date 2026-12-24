@@ -18,12 +18,19 @@ function isAdminApiRequest(url: string): boolean {
   return url.includes('/api/admin/');
 }
 
+/** Router URL can still be `/` while a full reload of `/admin/...` is resolving. */
+function isAdminArea(router: Router): boolean {
+  if (router.url.startsWith('/admin')) return true;
+  return typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+}
+
 function bearerTokenForRequest(
   auth: AuthService,
   adminAuth: AdminAuthService,
   url: string,
+  onAdminArea: boolean,
 ): string | null {
-  if (isAdminApiRequest(url)) {
+  if (onAdminArea || isAdminApiRequest(url)) {
     return adminAuth.getAccessToken() ?? auth.getAccessToken();
   }
   return auth.getAccessToken();
@@ -47,13 +54,12 @@ export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, ne
   const auth = inject(AuthService);
   const adminAuth = inject(AdminAuthService);
   const router = inject(Router);
-  const onAdminArea = router.url.startsWith('/admin');
-  const token = onAdminArea
-    ? bearerTokenForRequest(auth, adminAuth, req.url)
-    : auth.getAccessToken();
+  const onAdminArea = isAdminArea(router);
+  const token = bearerTokenForRequest(auth, adminAuth, req.url, onAdminArea);
   const isApiRequest = req.url.startsWith(apiPrefix);
   const isRefreshRequest = req.url.includes(refreshUrlSegment);
-  const useAdminSession = onAdminArea && isAdminApiRequest(req.url) && !!adminAuth.peekRefreshToken();
+  const useAdminSession =
+    (onAdminArea || isAdminApiRequest(req.url)) && !!adminAuth.peekRefreshToken();
 
   let outgoing = req;
   if (isApiRequest && token) {

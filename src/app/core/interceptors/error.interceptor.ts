@@ -35,7 +35,14 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       const statusCode = httpError?.status ?? (error instanceof TimeoutError ? 0 : null);
       const requestId = httpError?.headers?.get('X-Request-Id') ?? null;
 
-      if (!skipLog) {
+      const thirdPartyNetworkError =
+        statusCode === 0 &&
+        !req.url.includes('/api/') &&
+        !req.url.startsWith('/') &&
+        !req.url.includes('localhost:3000') &&
+        !req.url.includes('property.api');
+
+      if (!skipLog && !thirdPartyNetworkError) {
         clientLog.log({
           message: toastMessage(error),
           stack: error instanceof Error ? error.stack ?? null : null,

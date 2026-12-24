@@ -169,8 +169,9 @@ export class InviteSetPasswordComponent {
     this.auth.verifyInviteToken(this.token).pipe(take(1)).subscribe({
       next: () => this.readyForPassword(),
       error: (err: unknown) => {
-        this.auth.setRedirectMessage(apiErrorSummary(err));
-        void this.router.navigate(['/auth']);
+        this.verifying.set(false);
+        this.tokenValid.set(false);
+        this.loadError.set('This invitation link is invalid or expired.');
       },
     });
   }

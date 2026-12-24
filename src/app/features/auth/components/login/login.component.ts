@@ -19,6 +19,7 @@ import { NgxMaterialIntlTelInputComponent } from 'ngx-material-intl-tel-input';
 import { SocialButtonComponent } from '../../../../shared/ui/social-button/social-button.component';
 import { FormFieldErrorComponent } from '../../../../shared/ui/form-field-error/form-field-error.component';
 import { AuthService } from '../../../../core/services/auth.service';
+import { AdminAuthService } from '../../../../core/services/admin-auth.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -48,12 +49,15 @@ export class LoginComponent {
 
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly adminAuth = inject(AdminAuthService);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
 
   readonly hidePassword = signal(true);
   readonly error = signal<string | null>(null);
   readonly loading = signal(false);
+  readonly adminOtpStep = signal(false);
+  readonly adminOtp = signal('');
 
   readonly form = this.fb.nonNullable.group({
     method: ['email' as 'email' | 'phone', [Validators.required]],
@@ -88,6 +92,10 @@ export class LoginComponent {
   }
 
   submit(): void {
+    if (this.isAdmin) {
+      this.submitAdmin();
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -111,6 +119,48 @@ export class LoginComponent {
         error: () => undefined,
         next: ({ user }) => {
           this.router.navigate([this.postLoginRoute(user.roles)]);
+        },
+      });
+  }
+
+  private submitAdmin(): void {
+    this.error.set(null);
+    if (this.adminOtpStep()) {
+      const otp = this.adminOtp().replace(/\D/g, '');
+      if (otp.length !== 5) {
+        this.error.set('Enter the 5-digit code from your email.');
+        return;
+      }
+      this.loading.set(true);
+      this.adminAuth
+        .verifyAdminLoginOtp(otp)
+        .pipe(finalize(() => this.loading.set(false)))
+        .subscribe({
+          error: (err: { message?: string }) => {
+            this.error.set(err?.message ?? 'Could not complete sign-in. Please try again.');
+          },
+          next: () => {
+            void this.router.navigate(['/admin/dashboard']);
+          },
+        });
+      return;
+    }
+
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.loading.set(true);
+    const { email, password } = this.form.getRawValue();
+    this.adminAuth
+      .requestAdminLoginOtp({ method: 'email', email: email.trim(), password })
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        error: (err: { message?: string }) => {
+          this.error.set(err?.message ?? 'Could not start sign-in. Please try again.');
+        },
+        next: () => {
+          this.adminOtpStep.set(true);
         },
       });
   }

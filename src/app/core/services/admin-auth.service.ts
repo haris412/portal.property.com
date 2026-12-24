@@ -40,10 +40,21 @@ interface AdminLoginVerifyBody {
   data?: AuthApiResponse;
 }
 
-/** True when API user payload has role.name === 'Admin'. */
+/** True when API user payload includes the Admin role. */
 export function isAdminRoleFromPayload(user: unknown): boolean {
   if (user == null || typeof user !== 'object') return false;
-  const r = (user as Record<string, unknown>)['role'];
+  const raw = user as Record<string, unknown>;
+  const roles = raw['roles'];
+  if (Array.isArray(roles)) {
+    return roles.some((role) => {
+      if (typeof role === 'string') return role === 'Admin';
+      if (role && typeof role === 'object' && 'name' in role) {
+        return (role as { name: string }).name === 'Admin';
+      }
+      return false;
+    });
+  }
+  const r = raw['role'];
   if (typeof r === 'object' && r != null && 'name' in r) {
     return (r as { name: string }).name === 'Admin';
   }

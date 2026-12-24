@@ -16,6 +16,34 @@
     }
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (isAdmin && adminOtpStep()) {
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label-auth" for="admin-login-otp">Verification code</label>
+            <mat-form-field appearance="outline">
+              <input
+                id="admin-login-otp"
+                matInput
+                inputmode="numeric"
+                maxlength="5"
+                [value]="adminOtp()"
+                (input)="adminOtp.set(($any($event.target).value))"
+                autocomplete="one-time-code"
+              />
+            </mat-form-field>
+          </div>
+          <div class="col-12 d-flex flex-column gap-2">
+            <button
+              type="submit"
+              mat-raised-button
+              class="auth-primary-btn w-100"
+              [disabled]="loading()"
+            >
+              Verify code
+            </button>
+          </div>
+        </div>
+      } @else {
       <div class="row g-3">
           <div class="col-12">
             <fieldset class="border-0 p-0 m-0">
@@ -110,6 +138,7 @@
           </button>
         </div>
       </div>
+      }
     </form>
 
     @if (!isAdmin) {
